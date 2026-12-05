@@ -19,6 +19,8 @@ export const about = {
 export const firms = [
   {
     id: "kbi",
+    lockup: ["Khandelwal Busar", "Industries"],
+    headline: "Sheet metal & fabricated assemblies",
     name: "Khandelwal Busar Industries",
     mark: "KBI",
     accent: "#4b86f2",
@@ -43,6 +45,8 @@ export const firms = [
   },
   {
     id: "mcil",
+    lockup: ["Metal Coatings", "(India) Ltd"],
+    headline: "Cold rolled & HRPO steel strip",
     name: "Metal Coatings (India) Ltd",
     mark: "MCIL",
     accent: "#d6a54f",
@@ -67,6 +71,8 @@ export const firms = [
   },
   {
     id: "alwar",
+    lockup: ["KBI Wires", "& Strips"],
+    headline: "Galvanised tape, wire & strip",
     name: "KBI Wires & Strips",
     mark: "KBI Wires",
     accent: "#8fc1d4",

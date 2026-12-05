@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#050505" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
     <title>Khandelwal Busar Group</title>
   </head>
   <body>
@@ -105,21 +105,25 @@
       <!-- ================= CLIENTS ================= -->
       <section class="clients" id="clients" data-surface="dark" aria-labelledby="clientsTitle">
         <h2 class="clients__title" id="clientsTitle"><strong>30+ OEMs.</strong> One trusted manufacturing group.</h2>
-        <button class="marquee__pause" type="button" aria-pressed="false">Pause logos</button>
+        <button class="marquee__pause" type="button" aria-pressed="false">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><rect class="i-pause" x="3" y="2" width="3.5" height="12" /><rect class="i-pause" x="9.5" y="2" width="3.5" height="12" /><path class="i-play" d="M4 2l10 6-10 6z" /></svg>
+          <span class="sr-only">Pause customer logos</span>
+        </button>
         <div class="marquee" role="region" aria-label="Customers of group companies">
           <ul class="marquee__list" id="logos"></ul>
         </div>
       </section>
 
-      <!-- ================= COMPANIES (full-screen horizontal scroll, one panel per company) ================= -->
+      <!-- ================= COMPANIES: card carousel (after citadelgroup.org case studies) ================= -->
       <section class="cos" id="companies" data-surface="dark" aria-labelledby="cosTitle">
-        <h2 class="sr-only" id="cosTitle">Our Companies</h2>
-        <div class="cos__pin">
-          <div class="cos__stage">
-            <div class="cos__track" id="cosTrack"></div>
+        <h2 class="sr-only" id="cosTitle">Our companies</h2>
+        <div class="cos__carousel" role="region" aria-roledescription="carousel" aria-labelledby="cosTitle">
+          <div class="cos__viewport" id="cosViewport">
+            <div class="cos__list" id="cosList"></div>
           </div>
-          <span class="cos__progress" aria-hidden="true"><i id="cosProgress"></i></span>
-          <div class="cos__dim" aria-hidden="true"></div>
+          <button class="cos__arrow cos__arrow--prev" type="button" aria-label="Previous company" aria-controls="cosList"></button>
+          <button class="cos__arrow cos__arrow--next" type="button" aria-label="Next company" aria-controls="cosList"></button>
+          <p class="sr-only" id="cosStatus" aria-live="polite"></p>
         </div>
       </section>
 
@@ -180,7 +184,6 @@
       <div class="ftr__in">
         <div class="ftr__row">
           <div class="ftr__lede">
-            <p>Three companies, one family. Khandelwal Busar Group rolls, galvanises, presses and welds steel for India's automotive, power and telecom industries.</p>
             <p class="ftr__reach">
               <a href="mailto:info@khandelwalbusar.com">info@khandelwalbusar.com</a>
               <a href="tel:+919999973404">+91 99999 73404</a>
@@ -204,12 +207,6 @@
 
         <div class="ftr__bot">
           <span>© <span id="year"></span> Khandelwal Busar Group. All rights reserved.</span>
-          <span class="ftr__where">Faridabad + Alwar</span>
-          <span class="ftr__legal">
-            <a href="https://khandelwalbusar.com" target="_blank" rel="noopener" aria-label="Khandelwal Busar Industries website (opens in a new tab)">KBI</a>
-            <a href="https://www.mcil.net" target="_blank" rel="noopener" aria-label="Metal Coatings (India) Ltd website (opens in a new tab)">MCIL</a>
-            <span>BSE 531810</span>
-          </span>
         </div>
       </div>
     </footer>
