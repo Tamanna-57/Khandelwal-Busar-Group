@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#050505" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500&family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
     <title>Khandelwal Busar Group</title>
   </head>
   <body>
@@ -114,15 +114,16 @@
         </div>
       </section>
 
-      <!-- ================= COMPANIES (full-screen horizontal scroll, one panel per company) ================= -->
+      <!-- ================= COMPANIES: card carousel (after citadelgroup.org case studies) ================= -->
       <section class="cos" id="companies" data-surface="dark" aria-labelledby="cosTitle">
-        <h2 class="sr-only" id="cosTitle">Our Companies</h2>
-        <div class="cos__pin">
-          <div class="cos__stage">
-            <div class="cos__track" id="cosTrack"></div>
+        <h2 class="sr-only" id="cosTitle">Our companies</h2>
+        <div class="cos__carousel" role="region" aria-roledescription="carousel" aria-labelledby="cosTitle">
+          <div class="cos__viewport" id="cosViewport">
+            <div class="cos__list" id="cosList"></div>
           </div>
-          <span class="cos__progress" aria-hidden="true"><i id="cosProgress"></i></span>
-          <div class="cos__dim" aria-hidden="true"></div>
+          <button class="cos__arrow cos__arrow--prev" type="button" aria-label="Previous company" aria-controls="cosList"></button>
+          <button class="cos__arrow cos__arrow--next" type="button" aria-label="Next company" aria-controls="cosList"></button>
+          <p class="sr-only" id="cosStatus" aria-live="polite"></p>
         </div>
       </section>
 

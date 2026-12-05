@@ -43,31 +43,24 @@ marqueePause.addEventListener("click", () => {
   $(".marquee").classList.toggle("is-paused", paused);
 });
 
-/* Companies: one full-screen panel per company with its wordmark, details and figures */
-const hexA = (hex, a) => `rgba(${hex.match(/\w\w/g).map((h) => parseInt(h, 16)).join(", ")}, ${a})`;
-
-$("#cosTrack").innerHTML = firms
+/* Companies: one card per company, text and logo on the left, photo on the right */
+$("#cosList").innerHTML = firms
   .map(
-    (f, i) => `<article class="co" id="co-${f.id}" style="--co:${f.accent};--glow:${hexA(f.accent, 0.42)};--tint-a:${f.tint[0]};--tint-b:${f.tint[1]};--fill:url('${f.image}');--fill-sm:url('${f.image.replace(".webp", "-800.webp")}')" aria-labelledby="co-${f.id}-name">
-      <div class="co__bg" aria-hidden="true"><i class="co__photo"></i><i class="co__glow"></i><i class="co__grid"></i></div>
-      <div class="co__in">
-        <p class="co__top"><span class="co__eyebrow">Our companies</span><span class="co__idx">${pad2(i + 1)}<small>/${pad2(firms.length)}</small></span><span class="co__cat">${f.category}</span></p>
-        <p class="co__mark" aria-hidden="true">${f.mark}</p>
-        <div class="co__info">
-          <div class="co__about">
-            <div class="co__id">
-              <img class="co__logo" src="${f.logo}" alt="" width="40" height="32" />
-              <div><h3 class="co__name" id="co-${f.id}-name">${f.name}</h3><p class="co__meta">${f.meta}</p></div>
-            </div>
-            <p class="co__text">${f.tagline}</p>
-            <a class="co__visit" href="${f.url}" target="_blank" rel="noopener">Visit website<span aria-hidden="true">↗</span><span class="sr-only"> for ${f.name} (opens in a new tab)</span></a>
-          </div>
-          <dl class="co__figs">${f.figures
-            .map(([v, l], k) => `<div class="co__fig" style="--k:${k}"><dt>${l}</dt><dd>${v}</dd></div>`)
-            .join("")}</dl>
+    (f, i) => `<div class="co-card${i % 2 ? " is-dark" : ""}" id="co-${f.id}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${firms.length}: ${f.name}">
+      <div class="co-card__body">
+        <div class="co-card__brand">
+          <img src="${i % 2 ? f.logo : f.logo.replace("mark-white-240", "mark-blue-120")}" alt="" width="44" height="35" decoding="async" />
+          <span><b>${f.lockup[0]}</b><small>${f.lockup[1]}</small></span>
         </div>
+        <h3 class="co-card__title">${f.headline}</h3>
+        <p class="co-card__meta">${f.meta}</p>
+        <p class="co-card__text">${f.tagline}</p>
+        <dl class="co-card__figs">${f.figures.map(([v, l]) => `<div><dd>${v}</dd><dt>${l}</dt></div>`).join("")}</dl>
+        <p class="co-card__cat">${f.category}</p>
+        <a class="co-card__btn" href="${f.url}" target="_blank" rel="noopener">Visit website<span class="sr-only"> for ${f.name} (opens in a new tab)</span></a>
       </div>
-    </article>`
+      <div class="co-card__media"><img src="${f.image}" srcset="${f.image.replace(".webp", "-800.webp")} 800w, ${f.image} 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="${f.alt}" loading="lazy" decoding="async" /></div>
+    </div>`
   )
   .join("");
 
@@ -167,122 +160,57 @@ $$("#drawer a").forEach((a) => a.addEventListener("click", () => setDrawer(false
 window.addEventListener("keydown", (e) => e.key === "Escape" && setDrawer(false));
 
 /* ------------------------------------------------------------
-   Companies: full-screen horizontal scroll (after tehtariknation.com)
-   The section pins and scrolling down slides three full-screen
-   panels sideways, pausing on each company. Each wordmark drifts
-   against its panel and the figures rise in as a panel settles.
-   After the last company the Our Story timeline slides up over
-   the section.
-   Reduced motion: a plain swipeable row.
+   Companies carousel (after citadelgroup.org case studies):
+   one card centred, its neighbours peeking either side; move with
+   the arrows, the keyboard arrow keys or a swipe. No scroll hijack.
    ------------------------------------------------------------ */
 const cos = $(".cos");
-const story = $("#story");
-const stage = $(".cos__stage");
-const cosTrack = $("#cosTrack");
-const dim = $(".cos__dim");
-const progressBar = $("#cosProgress");
-const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const cosViewport = $("#cosViewport");
+const cosList = $("#cosList");
+const cosCards = $$(".co-card", cosList);
+const cosPrev = $(".cos__arrow--prev");
+const cosNext = $(".cos__arrow--next");
+const cosStatus = $("#cosStatus");
+let cosIndex = 0;
 
-const cosFirms = $$(".co", cosTrack).map((el) => ({ el, mark: $(".co__mark", el), photo: $(".co__photo", el), c: 0 }));
-
-const mm = gsap.matchMedia();
-mm.add("(prefers-reduced-motion: no-preference)", () => {
-  cos.classList.add("is-pinned");
-  const cover = () => cos.offsetHeight; // scroll spent while the timeline slides over
-  const setOverlap = () => { story.style.marginTop = `-${cover()}px`; };
-  setOverlap();
-
-  // mostly linear so the row follows the wheel, softened into each stop
-  const ease = (t) => t * 0.45 + t * t * (3 - 2 * t) * 0.55;
-  let plan = { segs: [], total: 1 };
-
-  // a pause on each company, with a slide between them
-  function measure() {
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    const segs = [];
-    let at = 0, x = 0;
-    const push = (seg) => { seg.start = at; at += seg.len; segs.push(seg); };
-    cosFirms.forEach((f, i) => {
-      f.c = f.el.offsetLeft + f.el.offsetWidth / 2;
-      const to = vw / 2 - f.c;
-      if (i > 0) push({ type: "h", from: x, to, len: Math.abs(to - x) * 0.75 + 1 });
-      x = to;
-      // the last company holds longer so it is fully read before Our Story slides over it
-      push({ type: "hold", len: vh * (i === cosFirms.length - 1 ? 0.9 : 0.35) });
-    });
-    plan = { segs, total: at };
-  }
-
-  function render(offset) {
-    let x = 0;
-    for (const seg of plan.segs) {
-      if (offset <= seg.start) break;
-      if (seg.type === "h") x = seg.from + (seg.to - seg.from) * ease(clamp01((offset - seg.start) / seg.len));
-    }
-    const vw = window.innerWidth;
-    const inView = cos.getBoundingClientRect().top < window.innerHeight * 0.5;
-    cosTrack.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
-    cosFirms.forEach((f) => {
-      // the wordmark drifts against its panel, its photo fill pans and the backdrop photo lags
-      const d = Math.max(-1.5, Math.min(1.5, (f.c + x - vw / 2) / vw));
-      // entering panels: the first letter only peeks a little past the panel edge (about 3vw);
-      // leaving panels drift gently the other way, hidden under the next panel
-      const shift = d > 0 ? -Math.min(d * 0.14, 0.09) * vw : -d * vw * 0.12;
-      f.mark.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0)`;
-      f.photo.style.transform = `translate3d(${(-d * vw * 0.18).toFixed(1)}px, 0, 0)`;
-      f.el.classList.toggle("is-in", inView && Math.abs(d) < 0.3);
-    });
-
-    progressBar.style.transform = `scaleX(${clamp01(offset / plan.total).toFixed(4)})`;
-    const p2 = clamp01((offset - plan.total) / cover());
-    dim.style.opacity = (p2 * 0.65).toFixed(3);
-    stage.style.transform = p2 > 0 ? `translate3d(0, ${(-p2 * 30).toFixed(1)}px, 0) scale(${(1 - p2 * 0.05).toFixed(4)})` : "";
-  }
-
-  const st = ScrollTrigger.create({
-    trigger: cos,
-    start: "top top",
-    end: () => { measure(); return "+=" + (plan.total + cover()); },
-    pin: true,
-    invalidateOnRefresh: true,
-    onRefreshInit: setOverlap,
-    onRefresh: (self) => render(self.scroll() - self.start),
-    onUpdate: (self) => render(self.scroll() - self.start),
+function showCompany(i, announce = true) {
+  cosIndex = Math.max(0, Math.min(cosCards.length - 1, i));
+  const card = cosCards[cosIndex];
+  const x = cosViewport.clientWidth / 2 - (card.offsetLeft + card.offsetWidth / 2);
+  cosList.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+  cosCards.forEach((c, k) => {
+    const on = k === cosIndex;
+    c.classList.toggle("is-current", on);
+    c.inert = !on; // only the centred card can be tabbed into or read out
   });
-  render(st.scroll() - st.start);
-
-  // keyboard users: focusing a link inside a panel brings that panel on screen
-  const onFocus = (e) => {
-    const i = cosFirms.findIndex((f) => f.el.contains(e.target));
-    if (i < 0) return;
-    let at = 0, hold = 0;
-    for (const seg of plan.segs) { if (seg.type === "hold" && hold++ === i) { at = seg.start + seg.len / 2; break; } }
-    // focusing can scroll the clipped containers sideways; undo that, the row is moved by transform
-    [cos, cos.querySelector(".cos__pin"), stage].forEach((el) => el && (el.scrollLeft = 0));
-    window.scrollTo({ top: st.start + at, behavior: "auto" });
-  };
-  cosTrack.addEventListener("focusin", onFocus);
-
-  return () => {
-    cosTrack.removeEventListener("focusin", onFocus);
-    cos.classList.remove("is-pinned");
-    story.style.marginTop = "";
-    cosTrack.style.transform = stage.style.transform = progressBar.style.transform = "";
-    dim.style.opacity = 0;
-    cosFirms.forEach((f) => {
-      f.mark.style.transform = f.photo.style.transform = "";
-      f.el.classList.remove("is-in");
-    });
-  };
+  cosPrev.disabled = cosIndex === 0;
+  cosNext.disabled = cosIndex === cosCards.length - 1;
+  if (announce) cosStatus.textContent = `${cosIndex + 1} of ${cosCards.length}: ${firms[cosIndex].name}`;
+}
+cosPrev.addEventListener("click", () => showCompany(cosIndex - 1));
+cosNext.addEventListener("click", () => showCompany(cosIndex + 1));
+cos.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft") { e.preventDefault(); showCompany(cosIndex - 1); }
+  if (e.key === "ArrowRight") { e.preventDefault(); showCompany(cosIndex + 1); }
 });
-
-$$('a[href="#companies"]').forEach((a) =>
-  a.addEventListener("click", (e) => {
-    e.preventDefault();
-    window.scrollTo({ top: cos.getBoundingClientRect().top + window.scrollY + 2, behavior: "smooth" });
-  })
-);
+// a peeking neighbour card is a shortcut to it
+cosViewport.addEventListener("click", (e) => {
+  const k = cosCards.findIndex((c) => c.contains(e.target));
+  if (k >= 0 && k !== cosIndex) showCompany(k);
+});
+// swipe
+let swipeX = null;
+cosViewport.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") swipeX = e.clientX; });
+cosViewport.addEventListener("pointerup", (e) => {
+  if (swipeX === null) return;
+  const dx = e.clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) > 40) showCompany(cosIndex + (dx < 0 ? 1 : -1));
+});
+cosViewport.addEventListener("pointercancel", () => (swipeX = null));
+let cosResize = 0;
+window.addEventListener("resize", () => { clearTimeout(cosResize); cosResize = setTimeout(() => showCompany(cosIndex, false), 120); });
+showCompany(0, false);
 
 /* ------------------------------------------------------------
    Our story: the section holds while you scroll; the active
@@ -475,17 +403,3 @@ if (!reduceMotion) {
 }
 
 window.addEventListener("load", () => { ScrollTrigger.refresh(); updateHeader(); });
-// Once Bebas Neue is in, measure each wordmark (in em) so CSS can fit long names to
-// the screen, then re-measure the track: the wordmarks set where every stop falls.
-const fitMarks = () => {
-  const ctx = document.createElement("canvas").getContext("2d");
-  ctx.font = '400 100px "Bebas Neue"';
-  cosFirms.forEach((f) => {
-    const t = f.mark.textContent;
-    f.mark.style.setProperty("--mark-em", (ctx.measureText(t).width / 100 + t.length * 0.01).toFixed(3));
-  });
-};
-fitMarks();
-(document.fonts ? document.fonts.load('400 100px "Bebas Neue"') : Promise.resolve())
-  .catch(() => {})
-  .then(() => { fitMarks(); ScrollTrigger.refresh(); });
