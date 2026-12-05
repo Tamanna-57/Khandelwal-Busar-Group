@@ -39,7 +39,7 @@ if (reduceMotion) marqueePause.hidden = true;
 marqueePause.addEventListener("click", () => {
   const paused = marqueePause.getAttribute("aria-pressed") !== "true";
   marqueePause.setAttribute("aria-pressed", String(paused));
-  marqueePause.textContent = paused ? "Play logos" : "Pause logos";
+  marqueePause.querySelector(".sr-only").textContent = paused ? "Play customer logos" : "Pause customer logos";
   $(".marquee").classList.toggle("is-paused", paused);
 });
 
