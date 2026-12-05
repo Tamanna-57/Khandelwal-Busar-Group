@@ -212,6 +212,30 @@ let cosResize = 0;
 window.addEventListener("resize", () => { clearTimeout(cosResize); cosResize = setTimeout(() => showCompany(cosIndex, false), 120); });
 showCompany(0, false);
 
+/* Page transition (after the axiom reference): the companies section holds
+   still at the end and dims while Our Story slides up over it. */
+const cosDim = document.createElement("div");
+cosDim.className = "cos__dim";
+cosDim.setAttribute("aria-hidden", "true");
+cos.append(cosDim);
+gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+  const holdAt = () => (cos.offsetHeight > window.innerHeight ? "bottom bottom" : "top top");
+  const st = ScrollTrigger.create({
+    trigger: cos,
+    start: holdAt,
+    end: () => "+=" + Math.min(cos.offsetHeight, window.innerHeight),
+    pin: true,
+    pinSpacing: false,
+    invalidateOnRefresh: true,
+    onUpdate: (self) => {
+      const p = self.progress;
+      cosDim.style.opacity = (p * 0.7).toFixed(3);
+      $(".cos__carousel").style.transform = `translate3d(0, ${(-p * 40).toFixed(1)}px, 0) scale(${(1 - p * 0.06).toFixed(4)})`;
+    },
+  });
+  return () => { cosDim.style.opacity = 0; $(".cos__carousel").style.transform = ""; st.kill(); };
+});
+
 /* ------------------------------------------------------------
    Our story: the section holds while you scroll; the active
    year grows on the left and its milestone fades in on the right
