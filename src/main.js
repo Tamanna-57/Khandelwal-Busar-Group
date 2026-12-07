@@ -28,6 +28,21 @@ $("#aboutImg").sizes = "(max-width: 900px) 100vw, 50vw";
 $("#aboutImg").decoding = "async";
 $("#aboutImg").alt = about.imageAlt;
 
+/* About: the copy starts faint and each word lights up in reading order (top-left to
+   bottom-right) as the section scrolls in; screen readers get the plain text */
+const revealWords = [];
+["#aboutTitle", "#aboutBody p", "#aboutSinceLbl"].forEach((sel) => {
+  $$(sel).forEach((el) => {
+    const text = el.textContent;
+    el.setAttribute("aria-label", text);
+    el.innerHTML = text
+      .split(/(\s+)/)
+      .map((w) => (/^\s+$/.test(w) ? w : `<span class="rw" aria-hidden="true">${w}</span>`))
+      .join("");
+    revealWords.push(...$$(".rw", el));
+  });
+});
+
 const logoItems = clients.map(([n, src]) => `<li><img src="${src}" alt="${n}" loading="lazy" decoding="async" /></li>`).join("");
 // Two copies make the loop seamless; the second copy is hidden from screen readers.
 $("#logos").innerHTML = reduceMotion
@@ -55,7 +70,7 @@ $("#cosList").innerHTML = firms
         <h3 class="co-card__title">${f.headline}</h3>
         <p class="co-card__meta">${f.meta}</p>
         <p class="co-card__text">${f.tagline}</p>
-        <dl class="co-card__figs">${f.figures.map(([v, l]) => `<div><dd>${v}</dd><dt>${l}</dt></div>`).join("")}</dl>
+        <dl class="co-card__figs">${f.figures.map(([v, l], k) => `<div style="--k:${k}"><dd>${v}</dd><dt>${l}</dt></div>`).join("")}</dl>
         <p class="co-card__cat">${f.category}</p>
         <a class="co-card__btn" href="${f.url}" target="_blank" rel="noopener">Visit website<span class="sr-only"> for ${f.name} (opens in a new tab)</span></a>
       </div>
@@ -211,6 +226,9 @@ cosViewport.addEventListener("pointercancel", () => (swipeX = null));
 let cosResize = 0;
 window.addEventListener("resize", () => { clearTimeout(cosResize); cosResize = setTimeout(() => showCompany(cosIndex, false), 120); });
 showCompany(0, false);
+new IntersectionObserver((entries, io) => entries.forEach((e) => {
+  if (e.isIntersecting) { cos.classList.add("is-seen"); io.disconnect(); }
+}), { threshold: 0.35 }).observe(cos);
 
 /* Page transition (after the axiom reference): the companies section holds
    still at the end and dims while Our Story slides up over it. */
@@ -420,6 +438,20 @@ if (!reduceMotion) {
    Small touches
    ------------------------------------------------------------ */
 if (!reduceMotion) {
+  $(".about").classList.add("is-revealing");
+  let lit = -1;
+  ScrollTrigger.create({
+    trigger: ".about",
+    start: "top 75%",
+    end: "center 62%",
+    scrub: true,
+    onUpdate: (self) => {
+      const n = Math.round(self.progress * revealWords.length);
+      if (n === lit) return;
+      revealWords.forEach((w, i) => w.classList.toggle("is-lit", i < n));
+      lit = n;
+    },
+  });
   gsap.fromTo("#aboutImg", { yPercent: -4, scale: 1.08 }, {
     yPercent: 4, scale: 1.08, ease: "none",
     scrollTrigger: { trigger: ".about", start: "top bottom", end: "bottom top", scrub: true },
