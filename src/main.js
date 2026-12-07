@@ -396,7 +396,7 @@ function cellOpacity(row, rows) {
 
 function buildMosaic() {
   // tall cells: the blocks of light read as columns stretching upward
-  const cellW = Math.min(120, Math.max(56, window.innerWidth * 0.12));
+  const cellW = Math.min(92, Math.max(44, window.innerWidth * 0.075)); // smaller squares
   const rowH = Math.round(cellW * 1.9);
   const cols = Math.ceil(ftrEl.offsetWidth / (cellW + 1)) + 1;
   const rows = Math.ceil(ftrEl.offsetHeight / (rowH + 1)) + 1;
