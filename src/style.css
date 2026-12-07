@@ -627,6 +627,10 @@ main:focus { outline: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
-/* About: words fade from faint to full as the section scrolls in */
-.about.is-revealing .rw { opacity: 0.14; transition: opacity 0.35s ease; }
-.about.is-revealing .rw.is-lit { opacity: 1; }
+/* About: text reveal. Pale tint -> KBI blue band -> ink; key phrases stay blue */
+.rw { white-space: nowrap; }
+.rc.is-key { color: var(--accent); }
+.about.is-revealing .rc { color: #c9d7f3; transition: color 0.3s ease; }
+.about.is-revealing .rc.is-active { color: var(--accent); }
+.about.is-revealing .rc.is-done { color: var(--ink); }
+.about.is-revealing .rc.is-key.is-done { color: var(--accent); }

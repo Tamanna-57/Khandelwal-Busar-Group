@@ -28,18 +28,31 @@ $("#aboutImg").sizes = "(max-width: 900px) 100vw, 50vw";
 $("#aboutImg").decoding = "async";
 $("#aboutImg").alt = about.imageAlt;
 
-/* About: the copy starts faint and each word lights up in reading order (top-left to
-   bottom-right) as the section scrolls in; screen readers get the plain text */
-const revealWords = [];
+/* About: text reveal (after two26.studio). The copy starts as a pale blue tint;
+   as the section scrolls in, a short band of letters turns KBI blue and the
+   letters behind it settle into dark ink, top-left to bottom-right. Key phrases
+   stay in blue. Screen readers get the plain text. */
+const KEYWORDS = ["Khandelwal Busar Group", "Faridabad", "Alwar", "OEMs", "from coil to finished component"];
+const revealChars = [];
 ["#aboutTitle", "#aboutBody p", "#aboutSinceLbl"].forEach((sel) => {
   $$(sel).forEach((el) => {
     const text = el.textContent;
+    // mark which characters belong to a key phrase
+    const key = new Array(text.length).fill(false);
+    KEYWORDS.forEach((k) => {
+      let at = text.indexOf(k);
+      while (at !== -1) { for (let i = at; i < at + k.length; i++) key[i] = true; at = text.indexOf(k, at + k.length); }
+    });
     el.setAttribute("aria-label", text);
-    el.innerHTML = text
-      .split(/(\s+)/)
-      .map((w) => (/^\s+$/.test(w) ? w : `<span class="rw" aria-hidden="true">${w}</span>`))
-      .join("");
-    revealWords.push(...$$(".rw", el));
+    let html = "", i = 0;
+    text.split(/(\s+)/).forEach((part) => {
+      if (/^\s+$/.test(part)) { html += part; i += part.length; return; }
+      html += '<span class="rw" aria-hidden="true">';
+      for (const ch of part) { html += `<span class="rc${key[i] ? " is-key" : ""}">${ch}</span>`; i += ch.length; }
+      html += "</span>";
+    });
+    el.innerHTML = html;
+    revealChars.push(...$$(".rc", el));
   });
 });
 
@@ -439,17 +452,22 @@ if (!reduceMotion) {
    ------------------------------------------------------------ */
 if (!reduceMotion) {
   $(".about").classList.add("is-revealing");
-  let lit = -1;
+  const BAND = 14; // letters in the bright band
+  const state = new Int8Array(revealChars.length); // 0 faint, 1 active, 2 done
   ScrollTrigger.create({
     trigger: ".about",
     start: "top 75%",
     end: "center 62%",
     scrub: true,
     onUpdate: (self) => {
-      const n = Math.round(self.progress * revealWords.length);
-      if (n === lit) return;
-      revealWords.forEach((w, i) => w.classList.toggle("is-lit", i < n));
-      lit = n;
+      const head = self.progress * (revealChars.length + BAND);
+      for (let i = 0; i < revealChars.length; i++) {
+        const s = i < head - BAND ? 2 : i < head ? 1 : 0;
+        if (s === state[i]) continue;
+        state[i] = s;
+        revealChars[i].classList.toggle("is-active", s === 1);
+        revealChars[i].classList.toggle("is-done", s === 2);
+      }
     },
   });
   gsap.fromTo("#aboutImg", { yPercent: -4, scale: 1.08 }, {
