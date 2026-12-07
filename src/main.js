@@ -452,22 +452,45 @@ if (!reduceMotion) {
    ------------------------------------------------------------ */
 if (!reduceMotion) {
   $(".about").classList.add("is-revealing");
-  const BAND = 14; // letters in the bright band
-  const state = new Int8Array(revealChars.length); // 0 faint, 1 active, 2 done
+  // group the letters into the lines they actually wrap onto, then reveal two
+  // lines at a time: pale -> KBI blue -> ink, slow enough to follow while scrolling
+  let pairs = [];
+  function measureLines() {
+    const lines = [];
+    let top = null, cur = null;
+    ["#aboutTitle", "#aboutBody p", "#aboutSinceLbl"].forEach((sel) => {
+      $$(sel).forEach((el) => {
+        top = null;
+        $$(".rw", el).forEach((w) => {
+          const t = w.offsetTop;
+          if (top === null || Math.abs(t - top) > 4) { cur = []; lines.push(cur); top = t; }
+          cur.push(...$$(".rc", w));
+        });
+      });
+    });
+    pairs = [];
+    for (let i = 0; i < lines.length; i += 2) pairs.push(lines.slice(i, i + 2).flat());
+  }
+  measureLines();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(measureLines);
+  window.addEventListener("resize", () => { measureLines(); lastHead = -1; });
+  let lastHead = -1;
   ScrollTrigger.create({
     trigger: ".about",
-    start: "top 75%",
-    end: "center 62%",
+    start: "top 72%",
+    end: "top 4%",
     scrub: true,
     onUpdate: (self) => {
-      const head = self.progress * (revealChars.length + BAND);
-      for (let i = 0; i < revealChars.length; i++) {
-        const s = i < head - BAND ? 2 : i < head ? 1 : 0;
-        if (s === state[i]) continue;
-        state[i] = s;
-        revealChars[i].classList.toggle("is-active", s === 1);
-        revealChars[i].classList.toggle("is-done", s === 2);
-      }
+      const head = Math.floor(self.progress * (pairs.length + 1)); // pairs before head are done, head is lighting up
+      if (head === lastHead) return;
+      lastHead = head;
+      pairs.forEach((chars, k) => {
+        const s = k < head - 0 ? (k === head - 1 ? 1 : 2) : 0;
+        chars.forEach((ch) => {
+          ch.classList.toggle("is-active", s === 1);
+          ch.classList.toggle("is-done", s === 2);
+        });
+      });
     },
   });
   gsap.fromTo("#aboutImg", { yPercent: -4, scale: 1.08 }, {
