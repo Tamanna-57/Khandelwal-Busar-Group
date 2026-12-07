@@ -552,15 +552,15 @@ main:focus { outline: none; }
 .ftr__bg > i { position: absolute; inset: 0; display: block; }
 .ftr__glow {
   background:
-    radial-gradient(95% 11% at 50% 56%, rgba(200, 230, 255, 0.95), rgba(110, 175, 255, 0.55) 40%, rgba(0, 0, 0, 0) 78%),
-    radial-gradient(130% 24% at 50% 57%, rgba(40, 120, 235, 0.75), rgba(0, 0, 0, 0) 72%),
-    linear-gradient(180deg, #000 0%, #01050d 30%, #072b5c 47%, #1259b4 55%, #0a3a7a 60%, #031430 70%, #000 86%);
+    radial-gradient(95% 13% at 50% 57%, rgba(200, 230, 255, 0.95), rgba(110, 175, 255, 0.55) 40%, rgba(0, 0, 0, 0) 78%),
+    radial-gradient(130% 42% at 50% 50%, rgba(40, 120, 235, 0.7), rgba(0, 0, 0, 0) 72%),
+    linear-gradient(180deg, #000 0%, #020814 14%, #062451 30%, #0d4796 46%, #1259b4 56%, #0a3a7a 63%, #031430 73%, #000 88%);
 }
 .ftr__dots {
   /* faint blue grain, as on the reference: only inside the light, never white */
   background: radial-gradient(circle, rgba(70, 135, 225, 0.5) 0.6px, rgba(0, 0, 0, 0) 1.1px) 0 0 / 3px 3px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 50%, #000 60%, transparent 70%);
-  mask-image: linear-gradient(180deg, transparent 38%, #000 50%, #000 60%, transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 22%, #000 40%, #000 60%, transparent 72%);
+  mask-image: linear-gradient(180deg, transparent 22%, #000 40%, #000 60%, transparent 72%);
   opacity: 0.35;
 }
 .ftr__shade { background: linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.3) 45%, rgba(0, 0, 0, 0.1) 100%); }

@@ -387,7 +387,7 @@ let cells = [];
 // darker at the top and bottom, more open through the band of light
 function cellOpacity(row, rows) {
   const t = rows > 1 ? row / (rows - 1) : 0.5;
-  const band = Math.exp(-Math.pow((t - 0.56) / 0.22, 2)); // 1 in the band, 0 away from it
+  const band = Math.exp(-Math.pow((t - 0.5) / 0.32, 2)); // 1 in the band, 0 away from it (reaches higher up)
   const r = Math.random();
   if (r < 0.42 * band + 0.05) return 0;
   if (r < 0.78 * band + 0.12) return +(0.15 + Math.random() * 0.55).toFixed(2);
@@ -395,10 +395,13 @@ function cellOpacity(row, rows) {
 }
 
 function buildMosaic() {
-  const cs = getComputedStyle(mosaic);
-  const cell = parseFloat(cs.gridAutoRows) || 100;
-  const cols = Math.ceil(ftrEl.offsetWidth / (cell + 1)) + 1;
-  const rows = Math.ceil(ftrEl.offsetHeight / (cell + 1)) + 1;
+  // tall cells: the blocks of light read as columns stretching upward
+  const cellW = Math.min(120, Math.max(56, window.innerWidth * 0.12));
+  const rowH = Math.round(cellW * 1.9);
+  const cols = Math.ceil(ftrEl.offsetWidth / (cellW + 1)) + 1;
+  const rows = Math.ceil(ftrEl.offsetHeight / (rowH + 1)) + 1;
+  mosaic.style.gridTemplateColumns = `repeat(${cols}, ${cellW.toFixed(1)}px)`;
+  mosaic.style.gridAutoRows = `${rowH}px`;
   const frag = document.createDocumentFragment();
   cells = [];
   for (let r = 0; r < rows; r++) {
