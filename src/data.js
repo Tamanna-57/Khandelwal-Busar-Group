@@ -118,9 +118,12 @@ export const clients = [
 
 // Milestones from the KBI "Our Journey" timeline (khandelwalbusar.com/about_us).
 // Placeholder set until the final list is supplied.
+// `art` names the glyph scene drawn beside each milestone (src/glyphs.json):
+// a still shape, or for 2005 the looping two-figure film.
 export const milestones = [
   {
     year: "1981",
+    art: "maruti",
     title: "Established",
     points: [
       "Founded in Faridabad, Haryana as Kochar Agro Industries.",
@@ -130,42 +133,49 @@ export const milestones = [
   },
   {
     year: "1995",
+    art: "kubota",
     title: "Major milestone",
     points: ["Association with VE Commercial Vehicles (Volvo Eicher) and Escorts Kubota."],
     tags: ["Commercial vehicles", "Tractors"],
   },
   {
     year: "2005",
+    art: "family",
     title: "Family takeover",
     points: ["The Khandelwal family acquired KBI."],
     tags: ["Khandelwal family"],
   },
   {
     year: "2007",
+    art: "chassis",
     title: "CNH Industrial",
     points: ["Partnership with CNH Industrial, a global agricultural and construction equipment leader."],
     tags: ["New Holland", "Agri & construction"],
   },
   {
     year: "2008",
+    art: "coil",
     title: "Alwar expansion",
     points: ["New plant in Alwar, Rajasthan for galvanised steel tape and wire."],
     tags: ["Alwar", "Cable input"],
   },
   {
     year: "2022",
+    art: "steering",
     title: "Bold expansion",
     points: ["Partnership with Kobelco India, a leading excavator maker."],
     tags: ["Construction equipment"],
   },
   {
     year: "2023",
+    art: "exhaust",
     title: "Defence sector",
     points: ["Partnered with Mahindra Defence Systems."],
     tags: ["Defence"],
   },
   {
     year: "2024",
+    art: "dash",
     title: "Future-ready",
     points: ["Entered electric-vehicle components with Euler Motors."],
     tags: ["Electric vehicles"],
