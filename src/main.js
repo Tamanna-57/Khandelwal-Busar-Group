@@ -278,7 +278,7 @@ const bar = $("#storyBar");
 const nYears = milestones.length;
 const lerp = (a, b, t) => a + (b - a) * t;
 let activeYear = 0;
-const art = createGlyphArt($("#storyArt"), glyphData, { reduceMotion });
+const art = createGlyphArt($("#storyArt"), glyphData, milestones.map((m) => m.art), { reduceMotion });
 
 function yearStyle(d) {
   // as in the reference: 4.5rem active, 2.75rem neighbours, 1.5rem the rest
