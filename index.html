@@ -148,56 +148,86 @@
           </div>
         </div>
       </section>
-      <!-- ================= LEADERSHIP (after citadelgroup.org) ================= -->
+      <!-- ================= LEADERSHIP: list of people beside one open profile ================= -->
       <section class="lead" id="leadership" data-surface="dark" aria-labelledby="leadTitle">
         <div class="lead__in">
-          <h2 class="lead__title" id="leadTitle"><span>Meet the</span> Leadership</h2>
-          <ul class="lead__grid" id="leadGrid"></ul>
-        </div>
-      </section>
-
-      <div class="lead-modal" id="leadModal" hidden>
-        <div class="lead-modal__scrim" data-close></div>
-        <div class="lead-modal__panel" role="dialog" aria-modal="true" aria-labelledby="leadModalName" aria-describedby="leadModalRole" tabindex="-1">
-          <button class="lead-modal__close" type="button" aria-label="Close profile" data-close>×</button>
-          <img class="lead-modal__img" id="leadModalImg" src="" alt="" />
-          <div class="lead-modal__body">
-            <p class="lead-modal__chip" id="leadModalChip"></p>
-            <h3 class="lead-modal__name" id="leadModalName"></h3>
-            <p class="lead-modal__role" id="leadModalRole"></p>
-            <div class="lead-modal__bio" id="leadModalBio"></div>
-            <p class="lead-modal__qual"><b>Qualification</b><span id="leadModalQual"></span></p>
+          <div class="lead__head">
+            <h2 class="lead__title" id="leadTitle"><span>Meet the</span> Leadership</h2>
+            <span class="lead__rule" aria-hidden="true"></span>
+            <p class="lead__lede">The Board of Directors and Key Managerial Personnel of Metal Coatings (India) Ltd. Choose a name to read their profile.</p>
+          </div>
+          <div class="lead__body">
+            <div class="lead__people" id="leadPeople"></div>
+            <article class="lead__profile" id="leadProfile" role="tabpanel" aria-live="polite" tabindex="0"></article>
           </div>
         </div>
-      </div>
+      </section>
     </main>
 
-    <!-- ================= FOOTER (after digitalmetal.io): mosaic of cells over a blue light band ================= -->
-    <footer class="ftr" id="contact" data-surface="dark">
+    <!-- ================= FOOTER: one gradient running on from Leadership into a band of KBI blue light ================= -->
+    <footer class="ftr" id="contact" data-surface="dark" aria-labelledby="ftrTitle">
       <div class="ftr__bg" aria-hidden="true">
         <i class="ftr__glow"></i>
         <i class="ftr__dots"></i>
-        <i class="ftr__shade"></i>
         <div class="ftr__mosaic" id="ftrMosaic"></div>
       </div>
 
       <div class="ftr__in">
-        <div class="ftr__row">
-          <div class="ftr__lede">
-            <p class="ftr__reach">
-              <a href="mailto:info@khandelwalbusar.com">info@khandelwalbusar.com</a>
-              <a href="tel:+919999973404">+91 99999 73404</a>
-            </p>
+        <!-- enquiry call-out -->
+        <div class="ftr__cta">
+          <div class="ftr__cta-txt">
+            <h2 class="ftr__title" id="ftrTitle"><span>Let's build</span> together</h2>
+            <span class="ftr__rule" aria-hidden="true"></span>
+            <p class="ftr__lede">Cold rolled strip, galvanised wire or a welded assembly: tell us what you need and the right company in the group will get back to you.</p>
+          </div>
+          <div class="ftr__cta-act">
+            <a class="ftr__btn" href="mailto:info@khandelwalbusar.com">Enquire now <span aria-hidden="true">↗</span></a>
+            <a class="ftr__btn ftr__btn--ghost" href="tel:+919999973404">+91 99999 73404</a>
           </div>
         </div>
 
-        <a class="ftr__brand" id="ftrBrand" href="#top" aria-label="Khandelwal Busar Group, back to top">
+        <!-- link columns -->
+        <div class="ftr__cols">
+          <div class="ftr__col ftr__col--about">
+            <a class="ftr__mark" href="#top" aria-label="Khandelwal Busar Group, back to top">
+              <img src="/media/img/mark-white-240.png" alt="" width="44" height="35" decoding="async" />
+              <span><b>Khandelwal Busar</b><small>Group</small></span>
+            </a>
+            <p>A family of manufacturers since 1981, rolling, galvanising, pressing and welding steel in Faridabad and Alwar.</p>
+          </div>
+          <nav class="ftr__col" aria-labelledby="ftrCosH">
+            <h3 class="ftr__h" id="ftrCosH">Companies</h3>
+            <ul class="ftr__list" id="ftrCos"></ul>
+          </nav>
+          <nav class="ftr__col" aria-labelledby="ftrNavH">
+            <h3 class="ftr__h" id="ftrNavH">Explore</h3>
+            <ul class="ftr__list">
+              <li><a href="#about">About</a></li>
+              <li><a href="#clients">Clients</a></li>
+              <li><a href="#companies">Companies</a></li>
+              <li><a href="#story">Our Story</a></li>
+              <li><a href="#leadership">Leadership</a></li>
+            </ul>
+          </nav>
+          <div class="ftr__col">
+            <h3 class="ftr__h">Contact</h3>
+            <ul class="ftr__list ftr__list--contact">
+              <li><span>General</span><a href="mailto:info@khandelwalbusar.com">info@khandelwalbusar.com</a></li>
+              <li><span>Business</span><a href="mailto:business@khandelwalbusar.com">business@khandelwalbusar.com</a></li>
+              <li><span>Phone</span><a href="tel:+919999973404">+91 99999 73404</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <a class="ftr__brand" id="ftrBrand" href="#top" tabindex="-1" aria-hidden="true">
           <img src="/media/img/mark-white-240.png" alt="" width="240" height="191" decoding="async" />
           <span>Khandelwal Busar Group</span>
         </a>
 
         <div class="ftr__bot">
           <span>© <span id="year"></span> Khandelwal Busar Group. All rights reserved.</span>
+          <span class="ftr__where">Faridabad · Alwar · India</span>
+          <a class="ftr__top" href="#top">Back to top <span aria-hidden="true">↑</span></a>
         </div>
       </div>
     </footer>
