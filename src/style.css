@@ -494,27 +494,18 @@ main:focus { outline: none; }
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-.lead__grid { margin-top: clamp(36px, 5vh, 56px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 44px 20px; }
+.lead__grid { margin-top: clamp(32px, 4.5vh, 48px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px 16px; }
 .lead__card { min-width: 0; display: flex; flex-direction: column; }
-.lead__img { position: relative; aspect-ratio: 3 / 4; overflow: hidden; background: #0a0a0a; }
-.lead__img img {
-  position: absolute; left: 50%; bottom: 0;
-  width: 84%; height: auto; max-height: 94%; object-fit: contain; object-position: 50% 100%;
-  transform: translateX(-50%); transform-origin: 50% 100%;
-  /* soften only the photo's own edges so its dark backdrop runs into the card */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 6%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 6%);
-  mask-composite: intersect;
-  transition: transform 0.8s var(--ease);
-}
-.lead__card:hover .lead__img img { transform: translateX(-50%) scale(1.03); }
-.lead__name { min-height: 2.4em; margin-top: 18px; font-size: clamp(17px, 1.45vw, 22px); font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; text-transform: uppercase; }
-.lead__role { min-height: 2.9em; margin-top: 10px; font-size: 14.5px; font-weight: 500; line-height: 1.45; color: rgba(255, 255, 255, 0.88); }
-.lead__co { margin-top: 6px; font-size: 12.5px; font-weight: 500; color: var(--grey-lt); }
-.lead__more { margin-top: 16px; display: inline-flex; gap: 6px; padding: 0; font-size: 14.5px; font-weight: 700; color: var(--accent-text); cursor: pointer; transition: color 0.2s ease; }
+/* the portrait fills its frame edge to edge, as on the reference */
+.lead__img { position: relative; display: block; width: 100%; padding: 0; aspect-ratio: 3 / 4; overflow: hidden; background: #0a0a0a; cursor: pointer; }
+.lead__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; transition: transform 0.8s var(--ease); }
+.lead__card:hover .lead__img img { transform: scale(1.03); }
+.lead__name { margin-top: 16px; font-size: clamp(16px, 1.35vw, 20px); font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; text-transform: uppercase; }
+.lead__role { margin-top: 8px; font-size: 14px; font-weight: 500; line-height: 1.45; color: rgba(255, 255, 255, 0.88); }
+.lead__co { margin-top: 4px; font-size: 11.5px; font-weight: 500; color: var(--grey-lt); }
+.lead__more { margin-top: 14px; align-self: flex-start; display: inline-flex; gap: 6px; padding: 0; font-size: 13.5px; font-weight: 700; color: var(--accent-text); cursor: pointer; transition: color 0.2s ease; }
 .lead__more:hover { color: #ffffff; }
-.lead__more span { font-size: 12px; }
+.lead__more span { font-size: 11px; }
 @media (max-width: 1000px) { .lead__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .lead__grid { grid-template-columns: minmax(0, 1fr); } .lead__name, .lead__role { min-height: 0; } }
 
@@ -547,40 +538,63 @@ main:focus { outline: none; }
    dot texture, under a mosaic of black cells whose opacity shifts;
    summary + mono link row, the logo and name across the full width
    ============================================================ */
-.ftr { position: relative; z-index: 3; overflow: hidden; background: #000; color: #f2f5fa; isolation: isolate; }
+.ftr {
+  --pt: clamp(210px, 30vh, 300px);   /* space above the contact row */
+  --core: calc(var(--pt) - 46px);    /* brightest line of the band */
+  position: relative; z-index: 3; overflow: hidden; background: #000; color: #f2f5fa; isolation: isolate;
+}
 .ftr__bg { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .ftr__bg > i { position: absolute; inset: 0; display: block; }
 .ftr__glow {
   background:
-    radial-gradient(95% 11% at 50% 56%, rgba(200, 230, 255, 0.95), rgba(110, 175, 255, 0.55) 40%, rgba(0, 0, 0, 0) 78%),
-    radial-gradient(130% 24% at 50% 57%, rgba(40, 120, 235, 0.75), rgba(0, 0, 0, 0) 72%),
-    linear-gradient(180deg, #000 0%, #01050d 30%, #072b5c 47%, #1259b4 55%, #0a3a7a 60%, #031430 70%, #000 86%);
+    /* faint second glow behind the wordmark */
+    radial-gradient(60% 110px at 50% calc(100% - 128px), rgba(120, 150, 190, 0.22), rgba(0, 0, 0, 0) 72%),
+    /* the band: black, deepening blue, a pale core, then back to black */
+    linear-gradient(180deg,
+      #000 0,
+      #000 calc(var(--core) - 170px),
+      #03101f calc(var(--core) - 110px),
+      #0b3a72 calc(var(--core) - 62px),
+      #1f6fd8 calc(var(--core) - 26px),
+      #b9cbe0 calc(var(--core) - 4px),
+      #d6e0ea var(--core),
+      #6d8299 calc(var(--core) + 16px),
+      #1a3150 calc(var(--core) + 52px),
+      #050b14 calc(var(--core) + 110px),
+      #000 calc(var(--core) + 170px),
+      #000 100%);
 }
 .ftr__dots {
-  /* faint blue grain, as on the reference: only inside the light, never white */
-  background: radial-gradient(circle, rgba(70, 135, 225, 0.5) 0.6px, rgba(0, 0, 0, 0) 1.1px) 0 0 / 3px 3px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 50%, #000 60%, transparent 70%);
-  mask-image: linear-gradient(180deg, transparent 38%, #000 50%, #000 60%, transparent 70%);
-  opacity: 0.35;
+  /* the stippled grain of the reference: dark specks through the light,
+     pale specks in the dark just above it */
+  background:
+    radial-gradient(circle, rgba(0, 0, 0, 0.38) 0.6px, rgba(0, 0, 0, 0) 1.1px) 0 0 / 3px 3px,
+    radial-gradient(circle, rgba(150, 190, 240, 0.28) 0.55px, rgba(0, 0, 0, 0) 1px) 1px 1px / 4px 4px;
+  -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--core) - 200px), #000 calc(var(--core) - 90px), #000 calc(var(--core) + 60px), transparent calc(var(--core) + 180px));
+  mask-image: linear-gradient(180deg, transparent calc(var(--core) - 200px), #000 calc(var(--core) - 90px), #000 calc(var(--core) + 60px), transparent calc(var(--core) + 180px));
 }
-.ftr__shade { background: linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.3) 45%, rgba(0, 0, 0, 0.1) 100%); }
+/* fall-off to the sides, so the light reads as a beam across the middle */
+.ftr__shade { background: radial-gradient(85% 70% at 50% var(--core), rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.75) 100%); }
 .ftr__mosaic {
-  --cell: clamp(56px, 12vw, 120px);
+  --cell: clamp(64px, 10vw, 150px);
   position: absolute; inset: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--cell));
   grid-auto-rows: var(--cell);
   gap: 1px;
   overflow: hidden;
+  /* no cells in the black at the top: the gradient from Leadership runs on unbroken */
+  -webkit-mask-image: linear-gradient(180deg, transparent calc(var(--core) - 230px), #000 calc(var(--core) - 120px));
+  mask-image: linear-gradient(180deg, transparent calc(var(--core) - 230px), #000 calc(var(--core) - 120px));
 }
 .ftr__mosaic i { display: block; background: #000; opacity: var(--o, 1); transition: opacity 0.7s ease-in-out; }
 
-.ftr__in { position: relative; padding: clamp(130px, 20vh, 240px) max(var(--pad), env(safe-area-inset-right, 0px)) 28px max(var(--pad), env(safe-area-inset-left, 0px)); }
+.ftr__in { position: relative; padding: var(--pt) max(var(--pad), env(safe-area-inset-right, 0px)) 28px max(var(--pad), env(safe-area-inset-left, 0px)); }
 .ftr__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 48px; flex-wrap: wrap; }
 .ftr__lede { max-width: 30em; }
 .ftr__lede p { font-size: clamp(16px, 1.45vw, 22px); font-weight: 500; line-height: 1.45; color: #f2f5fa; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.7); }
 .ftr__reach { display: flex; flex-wrap: wrap; gap: 8px 28px; }
-.ftr__reach a { font-family: var(--font); font-size: clamp(14px, 1.15vw, 18px); letter-spacing: 0.02em; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.75); transition: color 0.2s ease; }
+.ftr__reach a { font-family: var(--font); font-size: clamp(14px, 1.15vw, 18px); font-weight: 500; letter-spacing: 0.02em; color: #ffffff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); transition: color 0.2s ease; }
 .ftr__reach a:hover { color: var(--accent-text); }
 .ftr__links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px clamp(18px, 2vw, 34px); }
 .ftr__links a, .ftr__bot { font-family: var(--font); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -592,7 +606,7 @@ main:focus { outline: none; }
 .ftr__brand img { flex: none; width: 1.22em; height: auto; }
 .ftr__brand span { font-weight: 700; letter-spacing: -0.045em; }
 
-.ftr__bot { margin-top: clamp(36px, 5vh, 56px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; font-size: 13.5px; color: rgba(242, 245, 250, 0.85); }
+.ftr__bot { margin-top: clamp(28px, 4vh, 44px); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 24px; font-size: 13.5px; color: rgba(242, 245, 250, 0.85); }
 .ftr__bot > span:first-child { justify-self: start; text-transform: none; font-family: var(--font); font-weight: 500; letter-spacing: 0; }
 .ftr__where { justify-self: center; }
 .ftr__legal { justify-self: end; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 24px; }

@@ -329,7 +329,7 @@ updateStory();
 $("#leadGrid").innerHTML = leaders
   .map(
     (m, i) => `<li class="lead__card">
-      <div class="lead__img"><img src="${m.image}" alt="${m.name}" width="480" height="640" loading="lazy" decoding="async" /></div>
+      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img src="${m.image}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
       <h3 class="lead__name">${m.name}</h3>
       <p class="lead__role">${m.role}</p>
       <p class="lead__co">${m.company}</p>
@@ -360,7 +360,7 @@ function closeLeader() {
   document.documentElement.style.overflow = "";
   leadReturn?.focus?.();
 }
-$$(".lead__more").forEach((b) => b.addEventListener("click", () => openLeader(Number(b.dataset.i))));
+$$(".lead__more, .lead__img").forEach((b) => b.addEventListener("click", () => openLeader(Number(b.dataset.i))));
 $$("[data-close]", leadModal).forEach((el) => el.addEventListener("click", closeLeader));
 window.addEventListener("keydown", (e) => {
   if (leadModal.hidden) return;
@@ -384,19 +384,22 @@ const mosaic = $("#ftrMosaic");
 const ftrBrand = $("#ftrBrand");
 let cells = [];
 
-// darker at the top and bottom, more open through the band of light
-function cellOpacity(row, rows) {
-  const t = rows > 1 ? row / (rows - 1) : 0.5;
-  const band = Math.exp(-Math.pow((t - 0.56) / 0.22, 2)); // 1 in the band, 0 away from it
+// solid cells away from the light (invisible on black), more open through the band
+let bandY = 0, cellPx = 100;
+function cellOpacity(row) {
+  const y = row * (cellPx + 1) + cellPx / 2;
+  const band = Math.exp(-Math.pow((y - bandY) / (cellPx * 1.25), 2)); // 1 on the band, 0 away from it
   const r = Math.random();
-  if (r < 0.42 * band + 0.05) return 0;
-  if (r < 0.78 * band + 0.12) return +(0.15 + Math.random() * 0.55).toFixed(2);
+  if (r < 0.4 * band + 0.04) return 0;
+  if (r < 0.75 * band + 0.1) return +(0.2 + Math.random() * 0.5).toFixed(2);
   return 1;
 }
 
 function buildMosaic() {
   const cs = getComputedStyle(mosaic);
   const cell = parseFloat(cs.gridAutoRows) || 100;
+  cellPx = cell;
+  bandY = parseFloat(getComputedStyle($(".ftr__in")).paddingTop) - 46;
   const cols = Math.ceil(ftrEl.offsetWidth / (cell + 1)) + 1;
   const rows = Math.ceil(ftrEl.offsetHeight / (cell + 1)) + 1;
   const frag = document.createDocumentFragment();
@@ -404,7 +407,7 @@ function buildMosaic() {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const el = document.createElement("i");
-      el.style.setProperty("--o", cellOpacity(r, rows));
+      el.style.setProperty("--o", cellOpacity(r));
       el.dataset.row = r;
       frag.append(el);
       cells.push(el);
@@ -434,11 +437,10 @@ window.addEventListener("resize", () => {
 if (!reduceMotion) {
   let shimmer = 0;
   const tick = () => {
-    const rows = +mosaic.dataset.rows || 1;
     const n = Math.max(3, Math.round(cells.length * 0.06));
     for (let k = 0; k < n; k++) {
       const el = cells[(Math.random() * cells.length) | 0];
-      if (el) el.style.setProperty("--o", cellOpacity(+el.dataset.row, rows));
+      if (el) el.style.setProperty("--o", cellOpacity(+el.dataset.row));
     }
   };
   new IntersectionObserver((entries) => entries.forEach((e) => {
