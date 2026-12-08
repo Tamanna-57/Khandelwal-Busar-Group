@@ -118,10 +118,10 @@ export const clients = [
 
 // Milestones from the KBI "Our Journey" timeline (khandelwalbusar.com/about_us).
 // Placeholder set until the final list is supplied.
-// `art` names the glyph scene drawn beside each milestone (src/glyphs.json):
-// a still shape for the partner or plant behind that year (Maruti Suzuki and
+// `art` names the looping glyph animation drawn beside each milestone
+// (src/glyphs.json): the partner or plant behind that year (Maruti Suzuki and
 // Escorts Kubota marks, a tractor, a steel coil, an excavator, an armoured
-// vehicle, an electric cargo three-wheeler), or for 2005 the two-figure film.
+// vehicle, an electric cargo three-wheeler), or for 2005 the people in conversation.
 export const milestones = [
   {
     year: "1981",
