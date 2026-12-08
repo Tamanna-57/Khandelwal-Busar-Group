@@ -324,105 +324,82 @@ window.addEventListener("resize", updateStory);
 updateStory();
 
 /* ------------------------------------------------------------
-   Leadership: people grouped into the Board and Key Managerial
-   Personnel; the chosen one's full profile shows beside the list
+   Leadership grid + profile panel (after citadelgroup.org)
    ------------------------------------------------------------ */
-const leadGroups = [
-  ["Board of Directors", leaders.filter((m) => m.chip !== "Key Managerial Personnel")],
-  ["Key Managerial Personnel", leaders.filter((m) => m.chip === "Key Managerial Personnel")],
-];
-const leadPeople = $("#leadPeople");
-const leadProfile = $("#leadProfile");
-leadPeople.innerHTML = leadGroups
-  .map(([label, list], g) => `<div class="lead__group">
-      <h3 class="lead__group-h" id="leadGroup${g}">${label}</h3>
-      <div class="lead__tabs" role="tablist" aria-labelledby="leadGroup${g}" aria-orientation="vertical">
-        ${list.map((m) => {
-          const i = leaders.indexOf(m);
-          return `<button class="lead__tab" type="button" role="tab" id="leadTab${i}" aria-controls="leadProfile" aria-selected="false" tabindex="-1" data-i="${i}">
-            <img src="${m.image}" alt="" width="56" height="75" loading="lazy" decoding="async" />
-            <span class="lead__tab-txt"><b>${m.name}</b><small>${m.role}</small></span>
-          </button>`;
-        }).join("")}
-      </div>
-    </div>`)
-  .join("");
-const leadTabs = $$(".lead__tab", leadPeople);
-let leadIndex = -1;
-
-function showLeader(i, focus = false) {
-  if (i === leadIndex) return;
-  leadIndex = i;
-  const m = leaders[i];
-  leadTabs.forEach((t) => {
-    const on = +t.dataset.i === i;
-    t.setAttribute("aria-selected", on);
-    t.tabIndex = on ? 0 : -1;
-    if (on && focus) t.focus();
-  });
-  leadProfile.setAttribute("aria-labelledby", `leadTab${i}`);
-  leadProfile.innerHTML = `
-    <div class="lead__photo"><img src="${m.image}" alt="${m.name}" width="480" height="640" decoding="async" /></div>
-    <div class="lead__info">
-      <p class="lead__chip">${m.chip}</p>
+$("#leadGrid").innerHTML = leaders
+  .map(
+    (m, i) => `<li class="lead__card">
+      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img src="${m.image}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
       <h3 class="lead__name">${m.name}</h3>
-      <p class="lead__role">${m.role}<span>${m.company}</span></p>
-      <div class="lead__bio">${m.bio.split(/\n\s*\n/).map((p) => `<p>${p}</p>`).join("")}</div>
-      <dl class="lead__facts">
-        <div><dt>Qualification</dt><dd>${m.qualification}</dd></div>
-      </dl>
-    </div>`;
-  if (!reduceMotion) { leadProfile.classList.remove("is-in"); void leadProfile.offsetWidth; leadProfile.classList.add("is-in"); }
+      <p class="lead__role">${m.role}</p>
+      <p class="lead__co">${m.company}</p>
+      <button class="lead__more" type="button" data-i="${i}" aria-haspopup="dialog">Read about ${m.first} <span aria-hidden="true">↗</span></button>
+    </li>`
+  )
+  .join("");
+
+const leadModal = $("#leadModal");
+let leadReturn = null;
+function openLeader(i) {
+  const m = leaders[i];
+  $("#leadModalImg").src = m.image;
+  $("#leadModalImg").alt = m.name;
+  $("#leadModalChip").textContent = m.chip;
+  $("#leadModalName").textContent = m.name;
+  $("#leadModalRole").textContent = `${m.role} · ${m.company}`;
+  $("#leadModalBio").innerHTML = m.bio.split(/\n\s*\n/).map((p) => `<p>${p}</p>`).join("");
+  $("#leadModalQual").textContent = m.qualification;
+  leadReturn = document.activeElement;
+  leadModal.hidden = false;
+  document.documentElement.style.overflow = "hidden";
+  $(".lead-modal__close", leadModal).focus();
 }
-leadTabs.forEach((t) => t.addEventListener("click", () => {
-  showLeader(+t.dataset.i);
-  // on narrow screens the profile sits below the list: bring it into view
-  if (window.innerWidth <= 900) leadProfile.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-}));
-leadPeople.addEventListener("keydown", (e) => {
-  const k = leadTabs.findIndex((t) => t === document.activeElement);
-  if (k < 0) return;
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-  let n = null;
-  if (step) n = (k + step + leadTabs.length) % leadTabs.length;
-  if (e.key === "Home") n = 0;
-  if (e.key === "End") n = leadTabs.length - 1;
-  if (n === null) return;
-  e.preventDefault();
-  showLeader(+leadTabs[n].dataset.i, true);
+function closeLeader() {
+  if (leadModal.hidden) return;
+  leadModal.hidden = true;
+  document.documentElement.style.overflow = "";
+  leadReturn?.focus?.();
+}
+$$(".lead__more, .lead__img").forEach((b) => b.addEventListener("click", () => openLeader(Number(b.dataset.i))));
+$$("[data-close]", leadModal).forEach((el) => el.addEventListener("click", closeLeader));
+window.addEventListener("keydown", (e) => {
+  if (leadModal.hidden) return;
+  if (e.key === "Escape") return closeLeader();
+  if (e.key !== "Tab") return;
+  // keep focus inside the open profile
+  const f = $$('button, [href], [tabindex]:not([tabindex="-1"])', leadModal).filter((el) => el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 });
-showLeader(0);
 
 /* ------------------------------------------------------------
    Footer mosaic (after digitalmetal.io): black cells over the light
    band; their opacity shifts a few at a time. The logo and name are
    sized to run across the full width.
    ------------------------------------------------------------ */
-// Companies column: each link scrolls to the carousel and brings that card to the centre
-$("#ftrCos").innerHTML = firms
-  .map((f, i) => `<li><a href="#companies" data-co="${i}">${f.name}<small>${f.meta.split(" · ")[0]}</small></a></li>`)
-  .join("");
-$$("#ftrCos a").forEach((a) => a.addEventListener("click", () => showCompany(Number(a.dataset.co))));
-
 const ftrEl = $(".ftr");
 const mosaic = $("#ftrMosaic");
 const ftrBrand = $("#ftrBrand");
 let cells = [];
 
-// solid (invisible on black) away from the light, more open through the band
-// behind the wordmark, which sits low in the footer
-function cellOpacity(row, rows) {
-  const t = rows > 1 ? row / (rows - 1) : 0.5;
-  const band = Math.exp(-Math.pow((t - 0.8) / 0.14, 2)); // 1 in the band, 0 away from it
+// solid cells away from the light (invisible on black), more open through the band
+let bandY = 0, cellPx = 100;
+function cellOpacity(row) {
+  const y = row * (cellPx + 1) + cellPx / 2;
+  const band = Math.exp(-Math.pow((y - bandY) / (cellPx * 1.25), 2)); // 1 on the band, 0 away from it
   const r = Math.random();
-  if (r < 0.42 * band + 0.05) return 0;
-  if (r < 0.78 * band + 0.12) return +(0.15 + Math.random() * 0.55).toFixed(2);
+  if (r < 0.4 * band + 0.04) return 0;
+  if (r < 0.75 * band + 0.1) return +(0.2 + Math.random() * 0.5).toFixed(2);
   return 1;
 }
 
 function buildMosaic() {
   const cs = getComputedStyle(mosaic);
   const cell = parseFloat(cs.gridAutoRows) || 100;
+  cellPx = cell;
+  bandY = parseFloat(getComputedStyle($(".ftr__in")).paddingTop) - 46;
   const cols = Math.ceil(ftrEl.offsetWidth / (cell + 1)) + 1;
   const rows = Math.ceil(ftrEl.offsetHeight / (cell + 1)) + 1;
   const frag = document.createDocumentFragment();
@@ -430,7 +407,7 @@ function buildMosaic() {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const el = document.createElement("i");
-      el.style.setProperty("--o", cellOpacity(r, rows));
+      el.style.setProperty("--o", cellOpacity(r));
       el.dataset.row = r;
       frag.append(el);
       cells.push(el);
@@ -460,11 +437,10 @@ window.addEventListener("resize", () => {
 if (!reduceMotion) {
   let shimmer = 0;
   const tick = () => {
-    const rows = +mosaic.dataset.rows || 1;
     const n = Math.max(3, Math.round(cells.length * 0.06));
     for (let k = 0; k < n; k++) {
       const el = cells[(Math.random() * cells.length) | 0];
-      if (el) el.style.setProperty("--o", cellOpacity(+el.dataset.row, rows));
+      if (el) el.style.setProperty("--o", cellOpacity(+el.dataset.row));
     }
   };
   new IntersectionObserver((entries) => entries.forEach((e) => {
