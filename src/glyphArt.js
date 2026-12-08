@@ -1,26 +1,38 @@
 // Blue ">" glyph mosaic for the Our Story timeline.
-// Each milestone names a scene in glyphs.json:
-// - a shape: a grid of 0-9 intensities, generated from KBI product cut-outs and
-//   partner marks. Glyphs flicker, a few drift off the edges, and the mosaic
-//   scrambles into the next shape when the year changes.
-// - a film: a looping glyph animation (2005: two men in conversation). Its frames
-//   are packed into a greyscale PNG, one pixel per glyph (0-15 shade). Playback
-//   eases each glyph from one frame to the next, so the motion stays smooth at
-//   any refresh rate, and the loop is seamless.
+// Every milestone names a scene in glyphs.json, drawn on one shared grid of
+// glyph cells (the "stage") so all years have the same glyph size and pitch:
+// - a shape: rows of hex digits, one per cell, 0 = empty and 1-f = glyph strength.
+// - a film: a looping glyph animation (2005: two men in conversation), traced cell
+//   by cell from the reference clip. Its frames are packed into a greyscale PNG,
+//   one pixel per glyph (0-15 strength). It steps at the clip's own 20 fps, with
+//   no blending between frames, so every glyph stays crisp.
+// Glyphs are pre-drawn once per size and stamped at whole device pixels.
+// Changing year scrambles the old scene into the new one, loosely left to right.
 
-const COLORS = {
-  low: [38, 84, 168],    // deep KBI blue
-  mid: [31, 95, 209],    // accent
-  high: [150, 190, 255], // highlight
-};
-const FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace';
+// strength 1-15 -> colour: faint navy, KBI accent blue, light blue
+const STOPS = [
+  [1, [24, 44, 92]],
+  [4, [33, 66, 140]],
+  [9, [40, 98, 212]],
+  [15, [120, 162, 247]],
+];
+const GLINT = [190, 214, 255];
+const SCRAMBLE = 110; // ms of scrambled glyph just before a cell flips
+const HANDOVER = 220; // ms between the old scene starting to leave and the new one arriving
 
-const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-const ramp = (t) => (t < 0.6 ? mix(COLORS.low, COLORS.mid, t / 0.6) : mix(COLORS.mid, COLORS.high, (t - 0.6) / 0.4));
+function shade(v) {
+  for (let s = 1; s < STOPS.length; s++) {
+    const [v1, c1] = STOPS[s];
+    if (v <= v1) {
+      const [v0, c0] = STOPS[s - 1];
+      const t = (v - v0) / (v1 - v0);
+      return c0.map((c, i) => Math.round(c + (c1[i] - c) * t));
+    }
+  }
+  return STOPS[STOPS.length - 1][1];
+}
 // cells switch loosely left-to-right with plenty of randomness
 const stagger = (c, cols) => 80 + Math.random() * 520 + (c / cols) * 260;
-const SCRAMBLE = 110; // ms of scrambled glyph just before a cell flips
-const HANDOVER = 220; // ms between one kind of scene leaving and the other arriving
 
 // Unpack the PNG: line r*frames + k holds row r of frame k (so the PNG's "Up"
 // filter stores frame-to-frame changes), split into `strips` side-by-side columns.
@@ -47,268 +59,205 @@ async function decodeFilm({ src, cols, rows, frames, strips }) {
 }
 
 export function createGlyphArt(canvas, data, sceneNames, { reduceMotion = false } = {}) {
-  const { cols, rows } = data;
+  const { cols: SC, rows: SR } = data.stage;
+  const n = SC * SR;
   const ctx = canvas.getContext("2d");
-  const n = cols * rows;
-  const EMPTY = Array.from({ length: rows }, () => new Array(cols).fill(0));
+
+  // place a cols x rows block in the middle of the stage
+  const placer = (cols, rows) => {
+    const x0 = Math.floor((SC - cols) / 2), y0 = Math.floor((SR - rows) / 2);
+    return (r, c) => (y0 + r) * SC + x0 + c;
+  };
 
   const scenes = sceneNames.map((name) => {
     const film = data.films?.[name];
-    if (film) {
-      return { film: { meta: film, frames: null, loading: null, mode: "off", start: 0, end: 0, at: new Float64Array(film.cols * film.rows) } };
-    }
-    return { grid: data.shapes[name].map((row) => [...row].map(Number)) };
+    if (film) return { film, frames: null, loading: null, start: 0 };
+    const rows = data.shapes[name];
+    const at = placer(rows[0].length, rows.length);
+    const grid = new Uint8Array(n);
+    rows.forEach((line, r) => [...line].forEach((h, c) => (grid[at(r, c)] = parseInt(h, 16))));
+    // right-hand edge cells, where drifting glyphs set off from
+    const edges = [];
+    for (let i = 0; i < n; i++) if (grid[i] && (i % SC === SC - 1 || !grid[i + 1])) edges.push(i);
+    return { grid, edges };
   });
-  const films = scenes.filter((s) => s.film).map((s) => s.film);
 
-  // per-cell state of the shape grid
-  const from = new Uint8Array(n);       // value shown before a switch
-  const to = new Uint8Array(n);         // value after the switch
-  const switchAt = new Float64Array(n); // time the cell flips to `to`
-  const flick = new Float32Array(n);    // current flicker multiplier
-  const flickNext = new Float64Array(n);
-  for (let i = 0; i < n; i++) { flick[i] = 1; flickNext[i] = 0; }
+  // per-cell transition state: the scene shown before and after `switchAt`
+  const fromS = new Int8Array(n).fill(-1);
+  const toS = new Int8Array(n).fill(-1);
+  const switchAt = new Float64Array(n);
 
-  let shapeIndex = -1;
-  let w = 0, h = 0, cw = 0, ch = 0, ox = 0, oy = 0, dpr = 1;
-  let running = false;
-  let raf = 0;
-  let last = 0;
-  const drifters = [];
-
-  function loadGrid(grid, now, instant, delay = 0) {
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const i = r * cols + c;
-        const shown = now >= switchAt[i] ? to[i] : from[i];
-        from[i] = shown;
-        to[i] = grid[r][c];
-        switchAt[i] = instant ? 0 : now + delay + stagger(c, cols);
-      }
-    }
-  }
+  let current = -1;
+  let w = 0, h = 0, dpr = 1, pitch = 0, ox = 0, oy = 0;
+  let running = false, raf = 0, last = 0, lastFilmFrame = -1, busyUntil = 0;
+  const glints = []; // { i, until }
+  const drifters = []; // { r, c, born, life, step }
 
   /* ---------------- films ---------------- */
-  function loadFrames(f) {
-    if (f.frames || f.loading) return;
-    f.loading = decodeFilm(f.meta)
-      .then((frames) => {
-        f.frames = frames;
-        // asked for before the frames arrived: bring it in now
-        if (f.mode === "in") filmIn(f, performance.now(), 0, reduceMotion);
+  function loadFrames(s) {
+    if (!s.film || s.frames || s.loading) return;
+    const f = s.film;
+    s.loading = decodeFilm(f)
+      .then((raw) => {
+        // spread the clip over the stage so it shares the shapes' cells
+        const at = placer(f.cols, f.rows);
+        const frames = new Uint8Array(f.frames * n);
+        for (let k = 0; k < f.frames; k++)
+          for (let r = 0; r < f.rows; r++)
+            for (let c = 0; c < f.cols; c++) frames[k * n + at(r, c)] = raw[(k * f.rows + r) * f.cols + c];
+        s.frames = frames;
         draw(performance.now());
       })
-      .catch(() => { f.loading = null; });
+      .catch(() => { s.loading = null; });
+  }
+  const filmFrame = (s, now) =>
+    reduceMotion ? 0 : Math.floor(Math.max(0, now - s.start) / (1000 / s.film.fps)) % s.film.frames;
+
+  function value(si, i, now) {
+    if (si < 0) return 0;
+    const s = scenes[si];
+    if (s.grid) return s.grid[i];
+    return s.frames ? s.frames[filmFrame(s, now) * n + i] : 0;
   }
 
-  function filmIn(f, now, delay, instant) {
-    const fc = f.meta.cols;
-    // called back while still leaving: glyphs not yet gone stay, and playback carries on
-    const back = !instant && f.mode === "out" && now < f.end;
-    f.mode = "in";
-    if (!back) f.start = instant ? 0 : now + delay;
-    for (let i = 0; i < f.at.length; i++) {
-      if (instant) f.at[i] = 0;
-      else if (back && now < f.at[i] - SCRAMBLE) f.at[i] = -Infinity;
-      else f.at[i] = now + delay + stagger(i % fc, fc);
-    }
-    loadFrames(f);
-  }
-
-  function filmOut(f, now, instant) {
-    if (f.mode === "off") return;
-    if (instant || !f.frames) { f.mode = "off"; return; }
-    const fc = f.meta.cols;
-    const wasIn = f.mode === "in";
-    f.mode = "out";
-    f.end = now + 80 + 520 + 260;
-    for (let i = 0; i < f.at.length; i++) {
-      // a cell that had not appeared yet simply stays hidden
-      f.at[i] = wasIn && now < f.at[i] ? -Infinity : now + stagger(i % fc, fc);
-    }
-  }
-
-  // one sprite strip per glyph size: ">" and "·" in STEPS shades of the ramp
-  const STEPS = 24;
-  let spr = null, sprKey = "", sprPx = 0;
-  function sprites(cell) {
-    const key = `${cell.toFixed(3)}|${dpr}`;
-    if (key === sprKey) return spr;
-    const px = Math.ceil(cell * dpr) + 2;
+  /* ---------------- glyph sprites ---------------- */
+  // one strip per pitch: row 0 holds ">" in strengths 1-15, then the glint;
+  // row 1 holds the "·" used while a cell scrambles
+  let sheet = null, sheetKey = "", S = 0;
+  function sprites() {
+    const key = `${pitch}`;
+    if (key === sheetKey) return sheet;
+    S = pitch + 4;
     const c = document.createElement("canvas");
-    c.width = px * (STEPS + 1);
-    c.height = px * 2;
+    c.width = S * 17;
+    c.height = S * 2;
     const g = c.getContext("2d");
-    g.font = `700 ${cell * 1.2 * dpr}px ${FONT}`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    for (let s = 0; s <= STEPS; s++) {
-      const [r, gg, b] = ramp(s / STEPS);
-      g.fillStyle = `rgb(${r},${gg},${b})`;
-      g.fillText(">", s * px + px / 2, px / 2);
-      g.fillText("·", s * px + px / 2, px * 1.5);
+    g.lineJoin = "miter";
+    g.lineCap = "butt";
+    g.lineWidth = Math.max(1.5, pitch * 0.18);
+    const a = pitch * 0.26, b = pitch * 0.32;
+    for (let k = 1; k <= 16; k++) {
+      const [r, gg, bb] = k === 16 ? GLINT : shade(k);
+      g.strokeStyle = g.fillStyle = `rgb(${r},${gg},${bb})`;
+      const cx = k * S + S / 2, cy = S / 2;
+      g.beginPath();
+      g.moveTo(cx - a, cy - b);
+      g.lineTo(cx + a, cy);
+      g.lineTo(cx - a, cy + b);
+      g.stroke();
+      g.beginPath();
+      g.arc(cx, S + S / 2, Math.max(1, pitch * 0.1), 0, Math.PI * 2);
+      g.fill();
     }
-    spr = c; sprKey = key; sprPx = px;
+    sheet = c; sheetKey = key;
     return c;
   }
 
-  function drawFilm(f, now) {
-    if (f.mode === "off" || !f.frames) return;
-    if (f.mode === "out" && now > f.end) { f.mode = "off"; return; }
-    const { cols: fc, rows: fr, frames: N, duration } = f.meta;
-    const cell = Math.min(w / fc, h / fr);
-    const fx = (w - cell * fc) / 2 + cell / 2;
-    const fy = (h - cell * fr) / 2 + cell / 2;
-    const sheet = sprites(cell);
-    const size = sprPx / dpr;
-    const half = size / 2;
-
-    // position in the loop, eased between neighbouring frames
-    const secs = reduceMotion ? 0 : Math.max(0, now - f.start) / 1000;
-    const pos = ((secs % duration) / duration) * N;
-    const k = Math.floor(pos) % N;
-    const frac = pos - Math.floor(pos);
-    const fn = fc * fr;
-    const A = k * fn, B = ((k + 1) % N) * fn;
-    const px = f.frames;
-    const entering = f.mode === "in";
-
-    for (let i = 0; i < fn; i++) {
-      const a = px[A + i], b = px[B + i];
-      if (!a && !b) continue;
-      const v = a + (b - a) * frac;
-      const dt = now - f.at[i];
-      let t, alpha, glyph = 0;
-      if (dt >= -SCRAMBLE && dt < 0) {
-        // scramble just before the cell flips in or out
-        t = 0.33 + Math.random() * 0.5;
-        alpha = 0.55 + t * 0.45;
-        glyph = Math.random() < 0.5 ? 0 : 1;
-      } else {
-        if (entering ? dt < 0 : dt >= 0) continue;
-        if (v < 0.2) continue;
-        t = Math.min(1, Math.max(0, (v - 2) / 13));
-        alpha = (0.55 + t * 0.45) * Math.min(1, v / 2);
-      }
-      const x = fx + (i % fc) * cell, y = fy + Math.floor(i / fc) * cell;
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(sheet, Math.round(t * STEPS) * sprPx, glyph * sprPx, sprPx, sprPx, x - half, y - half, size, size);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  /* ---------------- shape grid ---------------- */
+  /* ---------------- layout ---------------- */
   function resize() {
     const rect = canvas.getBoundingClientRect();
     dpr = Math.min(2, window.devicePixelRatio || 1);
-    w = rect.width;
-    h = rect.height;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cw = Math.min(w / cols, h / (rows * 1.15));
-    ch = cw * 1.15;
-    ox = (w - cw * cols) / 2;
-    oy = (h - ch * rows) / 2;
-    ctx.font = `700 ${Math.max(8, ch * 1.05)}px ${FONT}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
+    w = Math.round(rect.width * dpr);
+    h = Math.round(rect.height * dpr);
+    canvas.width = w;
+    canvas.height = h;
+    // a whole number of device pixels per cell keeps every glyph identical
+    pitch = Math.max(4, Math.floor(Math.min(w / SC, h / SR)));
+    ox = Math.round((w - pitch * SC) / 2);
+    oy = Math.round((h - pitch * SR) / 2);
     draw(performance.now());
   }
 
-  function isEdge(i, grid) {
-    const r = Math.floor(i / cols), c = i % cols;
-    return grid[r][c] > 0 && (c === cols - 1 || grid[r][c + 1] === 0);
+  /* ---------------- drawing ---------------- */
+  function stamp(img, k, row, i) {
+    const x = ox + (i % SC) * pitch + (pitch >> 1) - (S >> 1);
+    const y = oy + Math.floor(i / SC) * pitch + (pitch >> 1) - (S >> 1);
+    ctx.drawImage(img, k * S, row * S, S, S, x, y, S, S);
   }
 
-  function spawnDrifter(now) {
-    const grid = scenes[shapeIndex]?.grid;
-    if (drifters.length > 14 || !grid) return;
-    for (let tries = 0; tries < 30; tries++) {
-      const i = Math.floor(Math.random() * n);
-      if (now < switchAt[i] || !isEdge(i, grid)) continue;
-      drifters.push({ r: Math.floor(i / cols), c: (i % cols) + 1, born: now, life: 900 + Math.random() * 1300, step: 140 + Math.random() * 120 });
-      return;
-    }
-  }
-
-  function glyphColor(v, f) {
-    const t = Math.min(1, Math.max(0, (v - 3) / 6));
-    let rgb = ramp(t);
-    if (f > 1.15) rgb = mix(rgb, COLORS.high, 0.6);
-    const a = Math.min(1, (0.55 + t * 0.45) * f);
-    return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a.toFixed(3)})`;
-  }
-
-  function drawGrid(now) {
+  function draw(now) {
+    if (!pitch) return;
+    const img = sprites();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     for (let i = 0; i < n; i++) {
-      const r = Math.floor(i / cols), c = i % cols;
-      const x = ox + c * cw + cw / 2;
-      const y = oy + r * ch + ch / 2;
       const dt = now - switchAt[i];
-      let v, glyph = ">";
-      if (dt < -SCRAMBLE) v = from[i];
-      else if (dt < 0) {
-        if (!from[i] && !to[i]) continue;
-        v = 5 + Math.floor(Math.random() * 4);
-        glyph = Math.random() < 0.5 ? ">" : "·";
-      } else v = to[i];
-      if (!v) continue;
-
-      if (!reduceMotion && now > flickNext[i]) {
-        const roll = Math.random();
-        flick[i] = roll < 0.03 ? 1.35 : roll < 0.12 ? 0.45 : 0.82 + Math.random() * 0.22;
-        flickNext[i] = now + 160 + Math.random() * 900;
+      if (dt >= -SCRAMBLE && dt < 0) {
+        if (!value(fromS[i], i, now) && !value(toS[i], i, now)) continue;
+        // scramble just before the cell flips
+        if (Math.random() < 0.5) stamp(img, 6 + Math.floor(Math.random() * 10), 0, i);
+        else stamp(img, 9 + Math.floor(Math.random() * 7), 1, i);
+        continue;
       }
-      ctx.fillStyle = glyphColor(v, reduceMotion ? 1 : flick[i]);
-      ctx.fillText(glyph, x, y);
+      const v = value(dt < 0 ? fromS[i] : toS[i], i, now);
+      if (v) stamp(img, v, 0, i);
     }
+    for (const gl of glints) if (now < gl.until && now >= switchAt[gl.i]) stamp(img, 16, 0, gl.i);
 
     // drifting glyphs leaving the shape's right edge
     for (let k = drifters.length - 1; k >= 0; k--) {
       const d = drifters[k];
       const age = now - d.born;
-      if (age > d.life) { drifters.splice(k, 1); continue; }
-      const steps = Math.floor(age / d.step);
-      const x = ox + (d.c + steps) * cw + cw / 2;
-      if (x > w - cw / 2) { drifters.splice(k, 1); continue; }
-      const y = oy + d.r * ch + ch / 2;
-      ctx.fillStyle = `rgba(110,160,240,${(0.75 * (1 - age / d.life)).toFixed(3)})`;
-      ctx.fillText(">", x, y);
+      const c = d.c + Math.floor(age / d.step);
+      if (age > d.life || c >= SC) { drifters.splice(k, 1); continue; }
+      ctx.globalAlpha = 0.85 * (1 - age / d.life);
+      stamp(img, 12, 0, d.r * SC + c);
+      ctx.globalAlpha = 1;
     }
   }
 
-  function draw(now) {
-    ctx.clearRect(0, 0, w, h);
-    drawGrid(now);
-    films.forEach((f) => drawFilm(f, now));
-  }
-
-  function setScene(index, now, instant) {
-    if (index === shapeIndex) return;
-    const prev = scenes[shapeIndex];
-    const next = scenes[index];
-    // shapes morph straight into each other; a film hands over after the other scene leaves
-    const delay = prev && (prev.film || next.film) ? HANDOVER : 0;
-    if (prev?.film) filmOut(prev.film, now, instant);
-    if (next.grid) loadGrid(next.grid, now, instant, delay);
-    else {
-      loadGrid(EMPTY, now, instant);
-      filmIn(next.film, now, delay, instant);
+  // a static shape gets a little life: the odd glint and a few drifting glyphs
+  function liven(now, dt) {
+    for (let k = glints.length - 1; k >= 0; k--) if (now > glints[k].until) glints.splice(k, 1);
+    const s = scenes[current];
+    if (!s?.grid || now < busyUntil) return;
+    const p = Math.min(1, dt / 33);
+    if (glints.length < 6 && Math.random() < 0.5 * p) {
+      const i = Math.floor(Math.random() * n);
+      if (s.grid[i]) glints.push({ i, until: now + 120 + Math.random() * 180 });
     }
-    shapeIndex = index;
+    if (drifters.length < 10 && s.edges.length && Math.random() < 0.3 * p) {
+      const i = s.edges[Math.floor(Math.random() * s.edges.length)];
+      drifters.push({ r: Math.floor(i / SC), c: (i % SC) + 1, born: now, life: 900 + Math.random() * 1300, step: 140 + Math.random() * 120 });
+    }
   }
 
   function frame(now) {
     if (!running) return;
     raf = requestAnimationFrame(frame);
-    // a film is eased every frame; shapes only flicker, so ~30 fps is plenty
-    const filmOn = films.some((f) => f.mode !== "off");
+    const s = scenes[current];
+    const filmOn = s?.film && s.frames;
+    const ff = filmOn ? filmFrame(s, now) : -1;
     const dt = now - last;
-    if (!filmOn && dt < 33) return;
+    // films redraw when their frame steps; transitions and shapes at ~30 fps
+    const due = ff !== lastFilmFrame || ((now < busyUntil || !filmOn) && dt >= 33);
+    if (!due) return;
+    lastFilmFrame = ff;
     last = now;
-    if (Math.random() < 0.35 * Math.min(1, dt / 33)) spawnDrifter(now);
+    liven(now, dt);
     draw(now);
+  }
+
+  function setScene(index, now, instant) {
+    if (index === current) return;
+    const prev = scenes[current];
+    const next = scenes[index];
+    // shapes morph straight into each other; a film hands over after the other scene leaves
+    const delay = prev && (prev.film || next.film) ? HANDOVER : 0;
+    for (let i = 0; i < n; i++) {
+      const shown = now >= switchAt[i] ? toS[i] : fromS[i];
+      fromS[i] = shown;
+      toS[i] = index;
+      switchAt[i] = instant || shown === index ? 0 : now + delay + stagger(i % SC, SC);
+    }
+    if (next.film) {
+      next.start = instant ? 0 : now + delay;
+      loadFrames(next);
+    }
+    busyUntil = instant ? 0 : now + delay + 80 + 520 + 260;
+    glints.length = 0;
+    drifters.length = 0;
+    current = index;
   }
 
   function start() {
@@ -327,7 +276,7 @@ export function createGlyphArt(canvas, data, sceneNames, { reduceMotion = false 
   const io = new IntersectionObserver((entries) =>
     entries.forEach((e) => {
       if (e.isIntersecting) {
-        films.forEach(loadFrames); // fetch film frames once the art is on screen
+        scenes.forEach(loadFrames); // fetch film frames once the art is on screen
         start();
       } else stop();
     })

@@ -119,7 +119,9 @@ export const clients = [
 // Milestones from the KBI "Our Journey" timeline (khandelwalbusar.com/about_us).
 // Placeholder set until the final list is supplied.
 // `art` names the glyph scene drawn beside each milestone (src/glyphs.json):
-// a still shape, or for 2005 the looping two-figure film.
+// a still shape for the partner or plant behind that year (Maruti Suzuki and
+// Escorts Kubota marks, a tractor, a steel coil, an excavator, an armoured
+// vehicle, an electric cargo three-wheeler), or for 2005 the two-figure film.
 export const milestones = [
   {
     year: "1981",
@@ -147,7 +149,7 @@ export const milestones = [
   },
   {
     year: "2007",
-    art: "chassis",
+    art: "tractor",
     title: "CNH Industrial",
     points: ["Partnership with CNH Industrial, a global agricultural and construction equipment leader."],
     tags: ["New Holland", "Agri & construction"],
@@ -161,21 +163,21 @@ export const milestones = [
   },
   {
     year: "2022",
-    art: "steering",
+    art: "excavator",
     title: "Bold expansion",
     points: ["Partnership with Kobelco India, a leading excavator maker."],
     tags: ["Construction equipment"],
   },
   {
     year: "2023",
-    art: "exhaust",
+    art: "defence",
     title: "Defence sector",
     points: ["Partnered with Mahindra Defence Systems."],
     tags: ["Defence"],
   },
   {
     year: "2024",
-    art: "dash",
+    art: "ev",
     title: "Future-ready",
     points: ["Entered electric-vehicle components with Euler Motors."],
     tags: ["Electric vehicles"],
