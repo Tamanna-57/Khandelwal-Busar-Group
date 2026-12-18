@@ -71,7 +71,7 @@ main:focus { outline: none; }
   gap: 16px;
 }
 
-.brand { display: flex; align-items: center; gap: 12px; position: relative; z-index: 2; }
+.brand { display: flex; align-items: center; gap: 12px; min-height: 44px; position: relative; z-index: 2; }
 .brand::before {
   content: "";
   position: absolute;
@@ -171,7 +171,9 @@ main:focus { outline: none; }
   margin: 0 max(var(--pad), env(safe-area-inset-left, 0px));
   padding: 8px 20px;
   border-radius: 18px;
-  background: rgba(22, 22, 22, 0.96);
+  background: #161616;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
   color: var(--white);
 }
 .drawer[hidden] { display: none; }
@@ -650,3 +652,98 @@ main:focus { outline: none; }
 .about.is-revealing .rc.is-key.is-done { color: var(--accent); }
 
 @media (max-width: 900px) { .about__inner { margin-top: 0; } }
+
+/* ============================================================
+   PHONES & TABLETS: a solid header bar once you're past the hero,
+   44px tap targets, tighter type, two-up leadership grid
+   ============================================================ */
+.cos__viewport { touch-action: pan-y; } /* horizontal swipes drive the carousel, vertical ones scroll the page */
+.lead-modal__panel { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+@media (max-width: 1240px) {
+  /* a full-width bar instead of a patch behind the logo, so the menu
+     button never sits loose over photos or text */
+  .hdr__in::before {
+    content: ""; position: absolute; inset: 0; z-index: 0;
+    background: var(--bar-bg, transparent);
+    box-shadow: 0 1px 0 var(--bar-line, transparent);
+    transition: background-color 0.25s ease, box-shadow 0.25s ease;
+  }
+  .brand::before { display: none; }
+  .hdr.is-content[data-surface="dark"] { --bar-bg: rgba(5, 5, 5, 0.94); --bar-line: rgba(255, 255, 255, 0.08); }
+  .hdr.is-content[data-surface="light"] { --bar-bg: rgba(255, 255, 255, 0.96); --bar-line: rgba(26, 30, 36, 0.08); }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .hdr.is-content[data-surface="dark"] { --bar-bg: rgba(5, 5, 5, 0.82); }
+    .hdr.is-content[data-surface="light"] { --bar-bg: rgba(255, 255, 255, 0.86); }
+    .hdr.is-content .hdr__in::before { -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); }
+  }
+  .hdr__in { padding-top: env(safe-area-inset-top, 0px); height: calc(var(--hdr-h) + env(safe-area-inset-top, 0px)); }
+  .drawer { max-height: calc(100svh - var(--hdr-h) - 24px); overflow: auto; overscroll-behavior: contain; }
+}
+
+@media (max-width: 900px) {
+  .about__col { padding-top: calc(var(--hdr-h) + 36px); }
+  .co-card__btn { padding: 15px 20px; font-size: 12px; }
+  .co-card__cat { margin-top: 18px; }
+  .cos__arrow { width: 44px; height: 44px; }
+  .lead-modal__close { width: 44px; height: 44px; }
+}
+
+@media (max-width: 760px) {
+  /* the marquee pause button moves down beside the logos so it never covers the heading */
+  .marquee__pause { top: auto; bottom: calc(clamp(30px, 4.5vh, 46px) - 2px); width: 44px; height: 44px; }
+  .marquee { margin-right: 52px; }
+  .clients__title { font-size: 17px; }
+}
+
+@media (max-width: 640px) {
+  .hero__title { font-size: clamp(26px, 7.4vw, 32px); letter-spacing: 0.05em; }
+  .hero__lede { margin-top: 18px; font-size: 15px; }
+  .hero__pause { bottom: max(20px, env(safe-area-inset-bottom, 0px)); }
+  .hero__final-text { font-size: clamp(24px, 7vw, 30px); }
+
+  .about__title { font-size: clamp(22px, 6.4vw, 26px); letter-spacing: 0.08em; }
+  .about__body p { font-size: 16.5px; line-height: 1.6; }
+  .about__since-lbl { font-size: 18px; }
+
+  .cos { padding-top: calc(var(--hdr-h) + 24px); padding-bottom: 72px; }
+  .cos__carousel { --card-w: calc(100vw - 40px); }
+  .cos__list { gap: 12px; }
+  .co-card__body { padding: 22px 20px 24px; }
+  .co-card__title { margin-top: 18px; font-size: 18px; }
+  .co-card__text { font-size: 14.5px; }
+  .co-card__figs { gap: 10px; padding-top: 18px; }
+  .co-card__figs dd { font-size: 20px; }
+  .co-card__figs dt { font-size: 12px; line-height: 1.3; }
+  .cos__arrow { top: calc((100vw - 40px) * 0.3125); }
+  .cos__arrow--prev { left: 28px; }
+  .cos__arrow--next { right: 28px; }
+
+  .story__sticky { padding-block: 56px 64px; }
+  .story__list { gap: 36px; padding-left: 24px; }
+  .story__dot { left: -29px; }
+  .story__yr-sm { font-size: 32px; }
+  .story__h { font-size: 22px; }
+  .story__pts { margin-top: 16px; font-size: 15.5px; }
+  .story__tags { margin-top: 16px; }
+
+  .lead__in { padding-top: 72px; padding-bottom: 72px; }
+  .lead__title { font-size: clamp(28px, 8.4vw, 36px); }
+  .lead__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 12px; }
+  .lead__name { margin-top: 12px; font-size: 13.5px; letter-spacing: 0.06em; }
+  .lead__role { margin-top: 6px; font-size: 12.5px; line-height: 1.4; }
+  .lead__co { font-size: 12px; }
+  /* "Read about" sits at the foot of each card and is a full-height tap target */
+  .lead__more { margin-top: auto; padding-top: 6px; min-height: 44px; align-items: center; font-size: 13px; }
+  .lead__role + .lead__co { margin-bottom: 4px; }
+
+  .ftr__reach { flex-direction: column; gap: 0; }
+  .ftr__reach a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+  .ftr__bot { font-size: 13px; }
+}
+
+@media (max-width: 360px) {
+  .lead__grid { gap: 28px 10px; }
+  .lead__name { font-size: 12.5px; }
+  .co-card__figs dd { font-size: 18px; }
+}

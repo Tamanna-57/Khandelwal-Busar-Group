@@ -7,6 +7,9 @@ import { createGlyphArt } from "./glyphArt.js";
 import { initHeroReveal } from "./heroReveal.js";
 
 gsap.registerPlugin(ScrollTrigger);
+// phones resize the window every time the address bar slides in or out;
+// don't recalculate the scroll layout for that, only for real size changes
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -43,7 +46,6 @@ const revealChars = [];
       let at = text.indexOf(k);
       while (at !== -1) { for (let i = at; i < at + k.length; i++) key[i] = true; at = text.indexOf(k, at + k.length); }
     });
-    el.setAttribute("aria-label", text);
     let html = "", i = 0;
     text.split(/(\s+)/).forEach((part) => {
       if (/^\s+$/.test(part)) { html += part; i += part.length; return; }
@@ -52,6 +54,11 @@ const revealChars = [];
       html += "</span>";
     });
     el.innerHTML = html;
+    // screen readers get the sentence whole (aria-label isn't allowed on a <p>)
+    const sr = document.createElement("span");
+    sr.className = "sr-only";
+    sr.textContent = text;
+    el.prepend(sr);
     revealChars.push(...$$(".rc", el));
   });
 });
@@ -186,6 +193,7 @@ const setDrawer = (open) => {
 menuBtn.addEventListener("click", () => setDrawer(drawer.hidden));
 $$("#drawer a").forEach((a) => a.addEventListener("click", () => setDrawer(false)));
 window.addEventListener("keydown", (e) => e.key === "Escape" && setDrawer(false));
+document.addEventListener("pointerdown", (e) => { if (!drawer.hidden && !hdr.contains(e.target)) setDrawer(false); });
 
 /* ------------------------------------------------------------
    Companies carousel (after citadelgroup.org case studies):
@@ -200,11 +208,13 @@ const cosPrev = $(".cos__arrow--prev");
 const cosNext = $(".cos__arrow--next");
 const cosStatus = $("#cosStatus");
 let cosIndex = 0;
+let cosX = 0;
 
 function showCompany(i, announce = true) {
   cosIndex = Math.max(0, Math.min(cosCards.length - 1, i));
   const card = cosCards[cosIndex];
   const x = cosViewport.clientWidth / 2 - (card.offsetLeft + card.offsetWidth / 2);
+  cosX = x;
   cosList.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
   cosCards.forEach((c, k) => {
     const on = k === cosIndex;
@@ -223,21 +233,47 @@ cos.addEventListener("keydown", (e) => {
 });
 // a peeking neighbour card is a shortcut to it
 cosViewport.addEventListener("click", (e) => {
+  if (cosDragged) { e.preventDefault(); e.stopPropagation(); cosDragged = false; return; }
   const k = cosCards.findIndex((c) => c.contains(e.target));
   if (k >= 0 && k !== cosIndex) showCompany(k);
 });
-// swipe
-let swipeX = null;
-cosViewport.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse") swipeX = e.clientX; });
-cosViewport.addEventListener("pointerup", (e) => {
-  if (swipeX === null) return;
-  const dx = e.clientX - swipeX;
-  swipeX = null;
-  if (Math.abs(dx) > 40) showCompany(cosIndex + (dx < 0 ? 1 : -1));
+// swipe: the cards follow the finger, then settle on the nearest one.
+// Vertical scrolling stays with the browser (touch-action: pan-y in the CSS).
+let drag = null, cosDragged = false;
+cosViewport.addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "mouse") return;
+  drag = { x: e.clientX, t: performance.now(), dx: 0 };
+  cosDragged = false;
 });
-cosViewport.addEventListener("pointercancel", () => (swipeX = null));
+cosViewport.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  let dx = e.clientX - drag.x;
+  if (!cosDragged && Math.abs(dx) < 8) return;
+  if (!cosDragged) { cosDragged = true; cosList.style.transition = "none"; }
+  const atEdge = (cosIndex === 0 && dx > 0) || (cosIndex === cosCards.length - 1 && dx < 0);
+  if (atEdge) dx *= 0.3; // resist past the first and last card
+  drag.dx = dx;
+  cosList.style.transform = `translate3d(${(cosX + dx).toFixed(1)}px, 0, 0)`;
+});
+const endDrag = () => {
+  if (!drag) return;
+  const { dx, t } = drag;
+  drag = null;
+  if (!cosDragged) return;
+  cosList.style.transition = "";
+  const fast = Math.abs(dx) / Math.max(1, performance.now() - t) > 0.35; // a quick flick counts
+  const step = Math.abs(dx) > cosViewport.clientWidth * 0.18 || (fast && Math.abs(dx) > 24) ? (dx < 0 ? 1 : -1) : 0;
+  showCompany(cosIndex + step, step !== 0);
+};
+cosViewport.addEventListener("pointerup", endDrag);
+cosViewport.addEventListener("pointercancel", endDrag);
 let cosResize = 0;
-window.addEventListener("resize", () => { clearTimeout(cosResize); cosResize = setTimeout(() => showCompany(cosIndex, false), 120); });
+let cosW = cosViewport.clientWidth;
+window.addEventListener("resize", () => {
+  if (cosViewport.clientWidth === cosW) return; // address bar only
+  cosW = cosViewport.clientWidth;
+  clearTimeout(cosResize); cosResize = setTimeout(() => showCompany(cosIndex, false), 120);
+});
 showCompany(0, false);
 new IntersectionObserver((entries, io) => entries.forEach((e) => {
   if (e.isIntersecting) { cos.classList.add("is-seen"); io.disconnect(); }
@@ -429,7 +465,11 @@ buildMosaic();
 fitBrand();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitBrand);
 let ftrResize = 0;
+let ftrSize = `${ftrEl.offsetWidth}x${ftrEl.offsetHeight}`;
 window.addEventListener("resize", () => {
+  const now = `${ftrEl.offsetWidth}x${ftrEl.offsetHeight}`;
+  if (now === ftrSize) return; // address bar only
+  ftrSize = now;
   clearTimeout(ftrResize);
   ftrResize = setTimeout(() => { buildMosaic(); fitBrand(); }, 150);
 });
@@ -475,7 +515,12 @@ if (!reduceMotion) {
   }
   measureLines();
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(measureLines);
-  window.addEventListener("resize", () => { measureLines(); lastHead = -1; });
+  let aboutW = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === aboutW) return;
+    aboutW = window.innerWidth;
+    measureLines(); lastHead = -1;
+  });
   let lastHead = -1;
   ScrollTrigger.create({
     trigger: ".about",

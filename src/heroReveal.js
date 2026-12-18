@@ -193,7 +193,11 @@ export function initHeroReveal({ hero, metrics, reduceMotion }) {
   update();
   window.addEventListener("scroll", onScroll, { passive: true });
   let resizeT = 0;
-  window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { size(); update(); }, 120); });
+  window.addEventListener("resize", () => {
+    // the stage is 100svh, so the address bar sliding doesn't change it: skip the canvas rebuild then
+    if (pin.clientWidth === W && pin.clientHeight === H) return;
+    clearTimeout(resizeT); resizeT = setTimeout(() => { size(); update(); }, 120);
+  });
 }
 
 /* ------------------------------------------------------------
