@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "montserrat",
+        "createdAt": "2026-12-19T22:51:39.748Z",
+        "reason": "Brand typeface of the KBG site, and the font of the MCIL admin this panel must match exactly (user request)"
+      }
+    ]
+  }
+}
