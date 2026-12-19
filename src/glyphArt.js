@@ -73,7 +73,9 @@ export function createGlyphArt(canvas, data, sceneNames, { reduceMotion = false 
   const scenes = sceneNames.map((name) => {
     const film = data.films?.[name];
     if (film) return { film, frames: null, loading: null, start: 0 };
-    const rows = data.shapes[name];
+    const rows = data.shapes?.[name];
+    // a milestone added in the admin panel with no picture: leave the canvas blank
+    if (!rows || !rows.length) return { grid: new Uint8Array(n) };
     const at = placer(rows[0].length, rows.length);
     const grid = new Uint8Array(n);
     rows.forEach((line, r) => [...line].forEach((h, c) => (grid[at(r, c)] = parseInt(h, 16))));

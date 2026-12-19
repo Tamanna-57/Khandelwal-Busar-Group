@@ -4,14 +4,21 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host --port 5173",
+    "dev": "node server/index.js --dev",
+    "dev:static": "vite --host --port 5173",
     "build": "vite build",
-    "preview": "vite preview --host --port 4173"
+    "start": "node server/index.js",
+    "preview": "npm run build && node server/index.js"
   },
   "devDependencies": {
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "gsap": "^3.12.5"
+    "@google-cloud/storage": "^9.1.0",
+    "gsap": "^3.12.5",
+    "sirv": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=20.12"
   }
 }

@@ -1,7 +1,9 @@
 import "./style.css";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { about, firms, clients, milestones, heroMetrics, leaders } from "./data.js";
+import { defaultContent } from "./content/defaults.js";
+import { merge } from "./content/merge.js";
+import { esc, fillSlots } from "./content/slots.js";
 import glyphData from "./glyphs.json";
 import { createGlyphArt } from "./glyphArt.js";
 import { initHeroReveal } from "./heroReveal.js";
@@ -17,16 +19,45 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 const pad2 = (i) => String(i).padStart(2, "0");
 
 /* ------------------------------------------------------------
-   Content
+   Content: what the admin panel has saved, merged over the shipped
+   defaults by the server and handed over in #site-content. Served
+   without the server (plain Vite, a static host) it is the defaults.
    ------------------------------------------------------------ */
+function readContent() {
+  const el = document.getElementById("site-content");
+  if (!el) return defaultContent;
+  try {
+    return merge(defaultContent, JSON.parse(el.textContent));
+  } catch {
+    return defaultContent;
+  }
+}
+const content = readContent();
+const { about } = content;
+const firms = content.companies.items;
+const clients = content.clients.logos;
+const milestones = content.story.milestones;
+const leaders = content.leadership.people;
+const heroMetrics = content.hero.metrics.map((m) => ({
+  // a metric tied to a year ("since 1981") counts itself up every January
+  value: m.since ? new Date().getFullYear() - Number(m.since) : Number(m.value) || 0,
+  suffix: m.suffix || "",
+  label: m.label,
+}));
+fillSlots(document, content);
+
+// Shipped photos come with an 800px copy for phones; uploaded ones don't.
+const HAS_800 = new Set(["/media/img/kbi-plant-front.webp", "/media/img/kbi-shop-floor.webp", "/media/img/mcil-coil-line.webp", "/media/img/alwar-galvanizing.webp"]);
+const srcsetFor = (src) => (HAS_800.has(src) ? `${src.replace(".webp", "-800.webp")} 800w, ${src} 1600w` : "");
+
 $("#year").textContent = new Date().getFullYear();
 
 $("#aboutTitle").textContent = about.title;
-$("#aboutBody").innerHTML = about.body.map((p) => `<p>${p}</p>`).join("");
+$("#aboutBody").innerHTML = about.body.map((p) => `<p>${esc(p)}</p>`).join("");
 $("#aboutSinceLbl").textContent = about.sinceLabel;
 $("#aboutSince").textContent = about.since;
 $("#aboutImg").src = about.image;
-$("#aboutImg").srcset = `${about.image.replace(".webp", "-800.webp")} 800w, ${about.image} 1600w`;
+$("#aboutImg").srcset = srcsetFor(about.image);
 $("#aboutImg").sizes = "(max-width: 900px) 100vw, 50vw";
 $("#aboutImg").decoding = "async";
 $("#aboutImg").alt = about.imageAlt;
@@ -35,7 +66,7 @@ $("#aboutImg").alt = about.imageAlt;
    as the section scrolls in, a short band of letters turns KBI blue and the
    letters behind it settle into dark ink, top-left to bottom-right. Key phrases
    stay in blue. Screen readers get the plain text. */
-const KEYWORDS = ["Khandelwal Busar Group", "Faridabad", "Alwar", "OEMs", "from coil to finished component"];
+const KEYWORDS = (about.highlights || []).filter(Boolean);
 const revealChars = [];
 ["#aboutTitle", "#aboutBody p", "#aboutSinceLbl"].forEach((sel) => {
   $$(sel).forEach((el) => {
@@ -50,7 +81,7 @@ const revealChars = [];
     text.split(/(\s+)/).forEach((part) => {
       if (/^\s+$/.test(part)) { html += part; i += part.length; return; }
       html += '<span class="rw" aria-hidden="true">';
-      for (const ch of part) { html += `<span class="rc${key[i] ? " is-key" : ""}">${ch}</span>`; i += ch.length; }
+      for (const ch of part) { html += `<span class="rc${key[i] ? " is-key" : ""}">${esc(ch)}</span>`; i += ch.length; }
       html += "</span>";
     });
     el.innerHTML = html;
@@ -63,7 +94,7 @@ const revealChars = [];
   });
 });
 
-const logoItems = clients.map(([n, src]) => `<li><img src="${src}" alt="${n}" loading="lazy" decoding="async" /></li>`).join("");
+const logoItems = clients.map((c) => `<li><img src="${esc(c.image)}" alt="${esc(c.name)}" loading="lazy" decoding="async" /></li>`).join("");
 // Two copies make the loop seamless; the second copy is hidden from screen readers.
 $("#logos").innerHTML = reduceMotion
   ? logoItems
@@ -81,20 +112,20 @@ marqueePause.addEventListener("click", () => {
 /* Companies: one card per company, text and logo on the left, photo on the right */
 $("#cosList").innerHTML = firms
   .map(
-    (f, i) => `<div class="co-card${i % 2 ? " is-dark" : ""}" id="co-${f.id}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${firms.length}: ${f.name}">
+    (f, i) => `<div class="co-card${i % 2 ? " is-dark" : ""}" id="co-${i}" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${firms.length}: ${esc(f.name)}">
       <div class="co-card__body">
         <div class="co-card__brand">
-          <img src="${i % 2 ? f.logo : f.logo.replace("mark-white-240", "mark-blue-120")}" alt="" width="44" height="35" decoding="async" />
-          <span><b>${f.lockup[0]}</b><small>${f.lockup[1]}</small></span>
+          <img src="${esc(i % 2 ? f.logoOnDark : f.logoOnLight)}" alt="" width="44" height="35" decoding="async" />
+          <span><b>${esc(f.lockupTop)}</b><small>${esc(f.lockupBottom)}</small></span>
         </div>
-        <h3 class="co-card__title">${f.headline}</h3>
-        <p class="co-card__meta">${f.meta}</p>
-        <p class="co-card__text">${f.tagline}</p>
-        <dl class="co-card__figs">${f.figures.map(([v, l], k) => `<div style="--k:${k}"><dd>${v}</dd><dt>${l}</dt></div>`).join("")}</dl>
-        <p class="co-card__cat">${f.category}</p>
-        <a class="co-card__btn" href="${f.url}" target="_blank" rel="noopener">Visit website<span class="sr-only"> for ${f.name} (opens in a new tab)</span></a>
+        <h3 class="co-card__title">${esc(f.headline)}</h3>
+        <p class="co-card__meta">${esc(f.meta)}</p>
+        <p class="co-card__text">${esc(f.summary)}</p>
+        <dl class="co-card__figs">${(f.figures || []).map((g, k) => `<div style="--k:${k}"><dd>${esc(g.value)}</dd><dt>${esc(g.label)}</dt></div>`).join("")}</dl>
+        <p class="co-card__cat">${esc(f.category)}</p>
+        ${f.url ? `<a class="co-card__btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.buttonLabel || "Visit website")}<span class="sr-only"> for ${esc(f.name)} (opens in a new tab)</span></a>` : ""}
       </div>
-      <div class="co-card__media"><img src="${f.image}" srcset="${f.image.replace(".webp", "-800.webp")} 800w, ${f.image} 1600w" sizes="(max-width: 900px) 90vw, 45vw" alt="${f.alt}" loading="lazy" decoding="async" /></div>
+      <div class="co-card__media"><img src="${esc(f.image)}" srcset="${srcsetFor(f.image)}" sizes="(max-width: 900px) 90vw, 45vw" alt="${esc(f.imageAlt)}" loading="lazy" decoding="async" /></div>
     </div>`
   )
   .join("");
@@ -105,17 +136,17 @@ storyEl.style.setProperty("--years", milestones.length);
 $("#storyYears").insertAdjacentHTML(
   "beforeend",
   milestones
-    .map((m, i) => `<button type="button" class="story__year" aria-controls="ms-${i}" ${i === 0 ? 'aria-current="step"' : ""} data-i="${i}">${m.year}</button>`)
+    .map((m, i) => `<button type="button" class="story__year" aria-controls="ms-${i}" ${i === 0 ? 'aria-current="step"' : ""} data-i="${i}">${esc(m.year)}</button>`)
     .join("")
 );
 $("#storyList").innerHTML = milestones
   .map(
     (m, i) => `<li class="story__item${i === 0 ? " is-active" : ""}" id="ms-${i}">
       <span class="story__dot" aria-hidden="true"></span>
-      <p class="story__yr-sm">${m.year}</p>
-      <h3 class="story__h">${m.title}</h3>
-      <ul class="story__pts">${m.points.map((pt) => `<li>${pt}</li>`).join("")}</ul>
-      ${m.tags?.length ? `<ul class="story__tags">${m.tags.map((t) => `<li>${t}</li>`).join("")}</ul>` : ""}
+      <p class="story__yr-sm">${esc(m.year)}</p>
+      <h3 class="story__h">${esc(m.title)}</h3>
+      <ul class="story__pts">${(m.points || []).map((pt) => `<li>${esc(pt)}</li>`).join("")}</ul>
+      ${m.tags?.length ? `<ul class="story__tags">${m.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     </li>`
   )
   .join("");
@@ -365,11 +396,11 @@ updateStory();
 $("#leadGrid").innerHTML = leaders
   .map(
     (m, i) => `<li class="lead__card">
-      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img src="${m.image}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
-      <h3 class="lead__name">${m.name}</h3>
-      <p class="lead__role">${m.role}</p>
-      <p class="lead__co">${m.company}</p>
-      <button class="lead__more" type="button" data-i="${i}" aria-haspopup="dialog">Read about ${m.first} <span aria-hidden="true">↗</span></button>
+      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img src="${esc(m.image)}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
+      <h3 class="lead__name">${esc(m.name)}</h3>
+      <p class="lead__role">${esc(m.role)}</p>
+      <p class="lead__co">${esc(m.company)}</p>
+      <button class="lead__more" type="button" data-i="${i}" aria-haspopup="dialog">Read about ${esc(String(m.name).trim().split(/\s+/)[0])} <span aria-hidden="true">↗</span></button>
     </li>`
   )
   .join("");
@@ -383,7 +414,7 @@ function openLeader(i) {
   $("#leadModalChip").textContent = m.chip;
   $("#leadModalName").textContent = m.name;
   $("#leadModalRole").textContent = `${m.role} · ${m.company}`;
-  $("#leadModalBio").innerHTML = m.bio.split(/\n\s*\n/).map((p) => `<p>${p}</p>`).join("");
+  $("#leadModalBio").innerHTML = String(m.bio || "").split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join("");
   $("#leadModalQual").textContent = m.qualification;
   leadReturn = document.activeElement;
   leadModal.hidden = false;
