@@ -13,6 +13,7 @@
         behind the text and the figures count up from zero.
    ------------------------------------------------------------ */
 
+import { esc } from "./content/slots.js";
 import { INDIA_PATH } from "./indiaPath.js";
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -61,9 +62,9 @@ export function initHeroReveal({ hero, metrics, reduceMotion }) {
 
   metricsEl.innerHTML = metrics
     .map(
-      (m) => `<div class="hero__metric">
-        <p class="hero__metric-value"><span data-to="${m.value}">0</span>${m.suffix ? `<sup>${m.suffix}</sup>` : ""}</p>
-        <p class="hero__metric-label">${m.label}</p>
+      (m, i) => `<div class="hero__metric">
+        <p class="hero__metric-value"><span data-to="${Number(m.value) || 0}">0</span>${m.suffix ? `<sup>${esc(m.suffix)}</sup>` : ""}</p>
+        <p class="hero__metric-label" data-edit="hero.metrics.${i}.label">${esc(m.label)}</p>
       </div>`
     )
     .join("");

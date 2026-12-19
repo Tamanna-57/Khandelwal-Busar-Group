@@ -2,31 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/png" href="/media/img/mark-blue-120.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
-    <title>Sign in · Khandelwal Busar Group admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
+    <title>KBG Admin · Sign in</title>
   </head>
-  <body class="login-page">
+  <body>
     <main class="login">
-      <form class="login__card" id="login" novalidate>
-        <img class="login__mark" src="/media/img/mark-blue-120.png" alt="" width="52" height="41" />
-        <h1 class="login__title">Khandelwal Busar Group</h1>
-        <p class="login__sub">Sign in to edit the website.</p>
+      <form class="login__card" id="login">
+        <h1>KBG Admin</h1>
+        <p class="sub">Sign in to edit the site.</p>
 
         <p class="note note--warn" id="notConfigured" hidden>
-          No admin password is set on this server yet. Add an <code>ADMIN_PASSWORD</code> setting and restart it.
+          No admin password is set on this deployment. Add an <code>ADMIN_PASSWORD</code> environment variable and redeploy.
         </p>
         <p class="note note--error" id="error" role="alert" hidden></p>
 
-        <label class="f__label" for="password">Password</label>
-        <input class="f__input" id="password" type="password" autocomplete="current-password" required autofocus />
+        <label class="login__lbl" for="password">Password</label>
+        <input class="login__input" id="password" type="password" autofocus autocomplete="current-password" required />
 
-        <button class="btn btn--primary btn--block" id="submit" type="submit">Sign in</button>
+        <button class="login__btn" id="submit" type="submit">Sign in</button>
         <a class="login__back" href="/">← Back to the website</a>
       </form>
     </main>

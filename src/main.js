@@ -46,6 +46,12 @@ const heroMetrics = content.hero.metrics.map((m) => ({
 }));
 fillSlots(document, content);
 
+// A signed-in admin gets the in-page editor (the server marks the page);
+// everyone else never downloads it.
+if (document.getElementById("site-admin")) {
+  import("./admin/editbar.js").then(({ initEditBar }) => initEditBar(content));
+}
+
 // Shipped photos come with an 800px copy for phones; uploaded ones don't.
 const HAS_800 = new Set(["/media/img/kbi-plant-front.webp", "/media/img/kbi-shop-floor.webp", "/media/img/mcil-coil-line.webp", "/media/img/alwar-galvanizing.webp"]);
 const srcsetFor = (src) => (HAS_800.has(src) ? `${src.replace(".webp", "-800.webp")} 800w, ${src} 1600w` : "");
@@ -53,9 +59,14 @@ const srcsetFor = (src) => (HAS_800.has(src) ? `${src.replace(".webp", "-800.web
 $("#year").textContent = new Date().getFullYear();
 
 $("#aboutTitle").textContent = about.title;
-$("#aboutBody").innerHTML = about.body.map((p) => `<p>${esc(p)}</p>`).join("");
+$("#aboutBody").innerHTML = about.body.map((p, i) => `<p data-edit="about.body.${i}">${esc(p)}</p>`).join("");
 $("#aboutSinceLbl").textContent = about.sinceLabel;
 $("#aboutSince").textContent = about.since;
+// where each piece lives in the content, for the in-page editor
+$("#aboutTitle").dataset.edit = "about.title";
+$("#aboutSinceLbl").dataset.edit = "about.sinceLabel";
+$("#aboutSince").dataset.edit = "about.since";
+$("#aboutImg").dataset.editImage = "about.image";
 $("#aboutImg").src = about.image;
 $("#aboutImg").srcset = srcsetFor(about.image);
 $("#aboutImg").sizes = "(max-width: 900px) 100vw, 50vw";
@@ -116,16 +127,16 @@ $("#cosList").innerHTML = firms
       <div class="co-card__body">
         <div class="co-card__brand">
           <img src="${esc(i % 2 ? f.logoOnDark : f.logoOnLight)}" alt="" width="44" height="35" decoding="async" />
-          <span><b>${esc(f.lockupTop)}</b><small>${esc(f.lockupBottom)}</small></span>
+          <span><b data-edit="companies.items.${i}.lockupTop">${esc(f.lockupTop)}</b><small data-edit="companies.items.${i}.lockupBottom">${esc(f.lockupBottom)}</small></span>
         </div>
-        <h3 class="co-card__title">${esc(f.headline)}</h3>
-        <p class="co-card__meta">${esc(f.meta)}</p>
-        <p class="co-card__text">${esc(f.summary)}</p>
-        <dl class="co-card__figs">${(f.figures || []).map((g, k) => `<div style="--k:${k}"><dd>${esc(g.value)}</dd><dt>${esc(g.label)}</dt></div>`).join("")}</dl>
-        <p class="co-card__cat">${esc(f.category)}</p>
+        <h3 class="co-card__title" data-edit="companies.items.${i}.headline">${esc(f.headline)}</h3>
+        <p class="co-card__meta" data-edit="companies.items.${i}.meta">${esc(f.meta)}</p>
+        <p class="co-card__text" data-edit="companies.items.${i}.summary">${esc(f.summary)}</p>
+        <dl class="co-card__figs">${(f.figures || []).map((g, k) => `<div style="--k:${k}"><dd data-edit="companies.items.${i}.figures.${k}.value">${esc(g.value)}</dd><dt data-edit="companies.items.${i}.figures.${k}.label">${esc(g.label)}</dt></div>`).join("")}</dl>
+        <p class="co-card__cat" data-edit="companies.items.${i}.category">${esc(f.category)}</p>
         ${f.url ? `<a class="co-card__btn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.buttonLabel || "Visit website")}<span class="sr-only"> for ${esc(f.name)} (opens in a new tab)</span></a>` : ""}
       </div>
-      <div class="co-card__media"><img src="${esc(f.image)}" srcset="${srcsetFor(f.image)}" sizes="(max-width: 900px) 90vw, 45vw" alt="${esc(f.imageAlt)}" loading="lazy" decoding="async" /></div>
+      <div class="co-card__media"><img data-edit-image="companies.items.${i}.image" src="${esc(f.image)}" srcset="${srcsetFor(f.image)}" sizes="(max-width: 900px) 90vw, 45vw" alt="${esc(f.imageAlt)}" loading="lazy" decoding="async" /></div>
     </div>`
   )
   .join("");
@@ -136,17 +147,17 @@ storyEl.style.setProperty("--years", milestones.length);
 $("#storyYears").insertAdjacentHTML(
   "beforeend",
   milestones
-    .map((m, i) => `<button type="button" class="story__year" aria-controls="ms-${i}" ${i === 0 ? 'aria-current="step"' : ""} data-i="${i}">${esc(m.year)}</button>`)
+    .map((m, i) => `<button type="button" class="story__year" aria-controls="ms-${i}" ${i === 0 ? 'aria-current="step"' : ""} data-i="${i}"><span data-edit="story.milestones.${i}.year">${esc(m.year)}</span></button>`)
     .join("")
 );
 $("#storyList").innerHTML = milestones
   .map(
     (m, i) => `<li class="story__item${i === 0 ? " is-active" : ""}" id="ms-${i}">
       <span class="story__dot" aria-hidden="true"></span>
-      <p class="story__yr-sm">${esc(m.year)}</p>
-      <h3 class="story__h">${esc(m.title)}</h3>
-      <ul class="story__pts">${(m.points || []).map((pt) => `<li>${esc(pt)}</li>`).join("")}</ul>
-      ${m.tags?.length ? `<ul class="story__tags">${m.tags.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+      <p class="story__yr-sm" data-edit="story.milestones.${i}.year">${esc(m.year)}</p>
+      <h3 class="story__h" data-edit="story.milestones.${i}.title">${esc(m.title)}</h3>
+      <ul class="story__pts">${(m.points || []).map((pt, k) => `<li data-edit="story.milestones.${i}.points.${k}">${esc(pt)}</li>`).join("")}</ul>
+      ${m.tags?.length ? `<ul class="story__tags">${m.tags.map((t, k) => `<li data-edit="story.milestones.${i}.tags.${k}">${esc(t)}</li>`).join("")}</ul>` : ""}
     </li>`
   )
   .join("");
@@ -272,7 +283,7 @@ cosViewport.addEventListener("click", (e) => {
 // Vertical scrolling stays with the browser (touch-action: pan-y in the CSS).
 let drag = null, cosDragged = false;
 cosViewport.addEventListener("pointerdown", (e) => {
-  if (e.pointerType === "mouse") return;
+  if (e.pointerType === "mouse" || document.documentElement.hasAttribute("data-editing")) return;
   drag = { x: e.clientX, t: performance.now(), dx: 0 };
   cosDragged = false;
 });
@@ -396,10 +407,10 @@ updateStory();
 $("#leadGrid").innerHTML = leaders
   .map(
     (m, i) => `<li class="lead__card">
-      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img src="${esc(m.image)}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
-      <h3 class="lead__name">${esc(m.name)}</h3>
-      <p class="lead__role">${esc(m.role)}</p>
-      <p class="lead__co">${esc(m.company)}</p>
+      <button class="lead__img" type="button" data-i="${i}" tabindex="-1" aria-hidden="true"><img data-edit-image="leadership.people.${i}.image" src="${esc(m.image)}" alt="" width="480" height="640" loading="lazy" decoding="async" /></button>
+      <h3 class="lead__name" data-edit="leadership.people.${i}.name">${esc(m.name)}</h3>
+      <p class="lead__role" data-edit="leadership.people.${i}.role">${esc(m.role)}</p>
+      <p class="lead__co" data-edit="leadership.people.${i}.company">${esc(m.company)}</p>
       <button class="lead__more" type="button" data-i="${i}" aria-haspopup="dialog">Read about ${esc(String(m.name).trim().split(/\s+/)[0])} <span aria-hidden="true">↗</span></button>
     </li>`
   )
@@ -416,6 +427,15 @@ function openLeader(i) {
   $("#leadModalRole").textContent = `${m.role} · ${m.company}`;
   $("#leadModalBio").innerHTML = String(m.bio || "").split(/\n\s*\n/).map((p) => `<p>${esc(p)}</p>`).join("");
   $("#leadModalQual").textContent = m.qualification;
+  // paths for the in-page editor: the panel shows whoever was opened
+  const at = `leadership.people.${i}`;
+  $("#leadModalImg").dataset.editImage = `${at}.image`;
+  $("#leadModalChip").dataset.edit = `${at}.chip`;
+  $("#leadModalName").dataset.edit = `${at}.name`;
+  $("#leadModalBio").dataset.edit = `${at}.bio`;
+  $("#leadModalBio").setAttribute("data-edit-multiline", "");
+  $("#leadModalQual").dataset.edit = `${at}.qualification`;
+  document.dispatchEvent(new CustomEvent("kbg:shown", { detail: leadModal }));
   leadReturn = document.activeElement;
   leadModal.hidden = false;
   document.documentElement.style.overflow = "hidden";

@@ -14,12 +14,25 @@ ADMIN_PASSWORD=choose-one npm start       # serve dist/ on $PORT (8080)
 
 ## The admin panel
 
-`/admin` is a password-protected editor for the site's text and pictures, the
-same arrangement as the MCIL site. Nothing in it needs the code: whoever has the
-password can rewrite copy, add, remove and reorder list items (customer logos,
-companies, timeline years, leadership) and upload photographs, and the change
-is live on the next page load. There is also an **Admin** link at the bottom of
-the footer.
+`/admin` is a password-protected editor for the site's text and pictures,
+built to work and look exactly like the MCIL site's admin (same layout,
+controls, wording and colours), so one person can look after both sites with
+one tool. Nothing in it needs the code: whoever has the password can rewrite
+copy, add, remove and reorder list items (customer logos, companies, timeline
+years, leadership) and upload photographs, and the change is live on the next
+page load.
+
+There are two ways in, as on MCIL:
+
+- **The full editor** at `/admin`: a tab per part of the site, every field.
+- **The in-page editor**: once signed in, the site itself shows a bar at the
+  bottom. Turn on **Edit mode**, click any outlined text and type, or press
+  **Change image** on a photo; then **Save**. Text on a button (a timeline year)
+  is edited with a double-click; the hero headline opens a small box. **Full
+  editor** in the bar goes to `/admin`.
+
+The footer shows **Admin** to visitors, and **Edit site** and **Sign out** to a
+signed-in admin.
 
 ### Signing in
 
@@ -31,19 +44,17 @@ address, that address waits 15 minutes. A sign-in lasts seven days.
 
 ### What can be edited
 
-| Section            | What's in it                                                              |
-| ------------------ | ------------------------------------------------------------------------- |
-| **Site & contact** | Tab title, search description, header button, footer email and phone      |
-| **Hero**           | Headline, intro, the closing lines and the three counting numbers         |
-| **About**          | Heading, paragraphs, the words shown in blue, the year, the photo          |
-| **Clients**        | The band heading and every customer logo                                  |
-| **Companies**      | Each card: name, logos, headline, description, figures, photo, link        |
-| **Our story**      | Each year of the timeline, its points, tags and picture                    |
-| **Leadership**     | Each person: name, designation, portrait, qualification, full profile      |
+| Tab                 | What's in it                                                                   |
+| ------------------- | ------------------------------------------------------------------------------ |
+| **Home**            | Hero (headline, intro, closing lines, numbers), About band, Customers (logos)  |
+| **Companies**       | Each card: name, logos, headline, description, figures, photo, link             |
+| **Our story**       | Each year of the timeline, its points, tags and picture                         |
+| **Leadership**      | Each person: name, designation, portrait, qualification, full profile           |
+| **Company details** | Tab title, search description, header button, footer email and phone           |
 
-Each section has **Save changes** and **Restore original**. Unsaved changes are
-marked with a blue dot beside the section name, and the browser warns before
-leaving with any. Ctrl/⌘+S saves.
+Each tab has **Save changes** and **Restore original**. Unsaved changes are
+marked with a dot beside the tab name, and the browser warns before leaving
+with any. Ctrl/⌘+S saves.
 
 ### How editing works
 
@@ -71,10 +82,12 @@ is treated as plain text, never as markup.
 3. Describe it in `src/admin/schema.js`. The dashboard has no hand-written
    forms: it walks that description, so `{ type: "text", key: "...", label: "..." }`
    is all a new text box takes.
+4. To make it editable in place on the page too, give the element that shows
+   it `data-edit="section.path"` (or `data-edit-image` on an `<img>`).
 
 Field types: `text`, `textarea`, `number`, `url`, `email`, `select`, `image`,
-`strings` (a list of lines or paragraphs) and `list` (repeatable rows with add,
-remove, duplicate and reorder).
+`strings` (a list of lines, edited one per line) and `list` (repeatable rows
+with add, delete, copy and reorder).
 
 ### Pictures
 
@@ -150,6 +163,7 @@ readable from the service description.
 - `index.html`, `src/main.js`, `src/style.css`: the page
 - `src/content/`: the editable content (`defaults.js`), merging and the
   server-rendered text slots
-- `src/admin/`: the admin panel (`schema.js` describes every form)
+- `src/admin/`: the admin panel (`schema.js` describes every form) and the
+  in-page editor (`editbar.js`, loaded only for a signed-in admin)
 - `admin/`: the panel's two HTML pages
 - `server/`: the Node server, login, storage backends and uploads

@@ -123,12 +123,27 @@ const safeNext = (value) => (typeof value === "string" && value.startsWith("/") 
 
 async function sitePage(req, res, url) {
   const [{ content }, html] = await Promise.all([getContent(), pageHtml("index.html", url.pathname)]);
+  const admin = isAdminRequest(req);
   const data = JSON.stringify(content).replace(/</g, "\\u003c");
-  const page = renderSlots(html, content).replace(
+  let page = renderSlots(html, content).replace(
     "<!--site-content-->",
-    `<script id="site-content" type="application/json">${data}</script>`
+    `<script id="site-content" type="application/json">${data}</script>` +
+      // a signed-in admin gets the in-page editor (src/admin/editbar.js)
+      (admin ? `<script id="site-admin" type="application/json">true</script>` : "")
   );
-  send(res, 200, page, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" });
+  if (admin) {
+    // as on the MCIL site: "Admin" in the footer becomes "Edit site" and "Sign out"
+    page = page.replace(
+      '<span class="ftr__admin" id="ftrAdmin"><a href="/admin/login">Admin</a></span>',
+      '<span class="ftr__admin" id="ftrAdmin"><a href="/admin">Edit site</a><button type="button" id="ftrSignOut">Sign out</button></span>'
+    );
+  }
+  send(res, 200, page, {
+    "Content-Type": "text/html; charset=utf-8",
+    // the page differs for a signed-in admin: never let a shared cache keep it
+    "Cache-Control": "private, no-cache",
+    Vary: "Cookie",
+  });
 }
 
 async function adminPage(res, file, url) {

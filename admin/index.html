@@ -2,48 +2,43 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#050505" />
     <link rel="icon" type="image/png" href="/media/img/mark-blue-120.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
-    <title>Admin · Khandelwal Busar Group</title>
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&family=Montserrat:wght@400..800&display=swap" rel="stylesheet" />
+    <title>KBG Admin</title>
   </head>
   <body>
-    <a class="skip" href="#editor">Skip to the editor</a>
-    <header class="top">
-      <div class="top__in">
-        <a class="top__brand" href="/" target="_blank" rel="noopener">
-          <img src="/media/img/mark-white-240.png" alt="" width="36" height="29" />
-          <span><b>Khandelwal Busar</b><small>Site content</small></span>
-        </a>
-        <p class="top__saved" id="lastSaved"></p>
-        <a class="top__link" id="viewPage" href="/" target="_blank" rel="noopener">View page ↗<span class="sr-only"> (opens in a new tab)</span></a>
-        <button class="top__link" id="signOut" type="button">Sign out</button>
+    <header class="hd">
+      <div class="hd__in">
+        <div class="hd__brand">
+          <p class="hd__title">KBG Admin</p>
+          <p class="hd__sub">Site content</p>
+        </div>
+        <a class="hd__link" id="viewPage" href="/" target="_blank">View page ↗</a>
+        <button class="hd__link" id="signOut" type="button">Sign out</button>
       </div>
     </header>
 
-    <div class="shell">
-      <nav class="side" aria-label="Sections">
-        <ul class="nav" id="nav"></ul>
-      </nav>
+    <div class="wrap">
+      <div class="grid">
+        <nav class="side" aria-label="Sections"><ul class="nav" id="nav"></ul></nav>
 
-      <main class="editor" id="editor" tabindex="-1">
-        <div class="sec__head">
-          <h1 class="sec__title" id="secTitle">Loading…</h1>
-          <p class="sec__edited" id="secEdited" hidden>Changed from the original</p>
-          <p class="sec__blurb" id="secBlurb"></p>
+        <div class="editor">
+          <div class="head">
+            <h1 id="secTitle"></h1>
+            <p id="secBlurb"></p>
+          </div>
+          <div class="card" id="form"></div>
+          <div class="bar">
+            <button class="btn-save" id="save" type="button" disabled>Save changes</button>
+            <button class="btn-restore" id="restore" type="button">Restore original</button>
+            <p class="status" id="status" aria-live="polite"></p>
+          </div>
         </div>
-        <div class="panel" id="form"></div>
-
-        <div class="bar" role="region" aria-label="Save">
-          <button class="btn btn--primary" id="save" type="button" disabled>Save changes</button>
-          <button class="btn btn--ghost" id="restore" type="button">Restore original</button>
-          <p class="bar__status" id="status" aria-live="polite"></p>
-        </div>
-      </main>
+      </div>
     </div>
     <script type="module" src="/src/admin/dashboard.js"></script>
   </body>

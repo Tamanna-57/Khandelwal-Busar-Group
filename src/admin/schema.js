@@ -1,5 +1,5 @@
 /**
- * What the admin panel shows, section by section.
+ * What the admin panel shows, tab by tab, laid out as on the MCIL admin.
  *
  * The dashboard has no hand-written forms: it walks this description and
  * renders the right control for each field. To make something new editable,
@@ -8,10 +8,10 @@
  *
  * Field types:
  *   text, textarea, number, url, email, select (options), image (dark: true
- *   previews it on black, for white logos), strings (a list of plain lines;
- *   multiline: true for paragraphs), list (repeatable rows with add, delete,
- *   duplicate and reorder; `fields` describes one row, `blank` is a new row,
- *   `title(row)` names it in the collapsed view).
+ *   previews it on navy, for white logos), strings (a list of plain lines,
+ *   edited one per line), list (repeatable rows with add, delete, copy and
+ *   reorder; `fields` describes one row, `blank` is a new row, `title(row)`
+ *   names it in the collapsed view).
  */
 
 const GLYPHS = [
@@ -26,7 +26,8 @@ const GLYPHS = [
   ["ev", "Electric cargo three-wheeler"],
 ];
 
-export const sections = [
+/** One entry per stored content section (src/content/defaults.js). */
+const sections = [
   {
     id: "site",
     label: "Site & contact",
@@ -49,7 +50,7 @@ export const sections = [
     fields: [
       { type: "textarea", key: "title", label: "Headline", hint: "Each line here is a line on the page.", rows: 2 },
       { type: "textarea", key: "lede", label: "Intro", rows: 3 },
-      { type: "strings", key: "closing", label: "Closing lines", hint: "Typed out letter by letter on the blue screen.", add: "Add line" },
+      { type: "strings", key: "closing", label: "Closing lines", hint: "One per line. Typed out letter by letter on the blue screen." },
       {
         type: "list",
         key: "metrics",
@@ -74,8 +75,8 @@ export const sections = [
     blurb: "The white section after the hero: heading, two paragraphs, the year and the photo.",
     fields: [
       { type: "text", key: "title", label: "Heading" },
-      { type: "strings", key: "body", label: "Paragraphs", multiline: true, add: "Add paragraph" },
-      { type: "strings", key: "highlights", label: "Words shown in blue", hint: "Copy each word or phrase exactly as it appears in the paragraphs.", add: "Add phrase" },
+      { type: "strings", key: "body", label: "Paragraphs", hint: "One paragraph per line." },
+      { type: "strings", key: "highlights", label: "Words shown in blue", hint: "One per line, copied exactly as they appear in the paragraphs." },
       { type: "text", key: "sinceLabel", label: "Label beside the year" },
       { type: "text", key: "since", label: "Year" },
       { type: "image", key: "image", label: "Photo", hint: "Landscape or square, at least 1600 px wide." },
@@ -125,7 +126,7 @@ export const sections = [
           { type: "text", key: "name", label: "Company name" },
           { type: "text", key: "lockupTop", label: "Logo text, top line", hint: "Shown in capitals beside the logo." },
           { type: "text", key: "lockupBottom", label: "Logo text, small line" },
-          { type: "image", key: "logoOnLight", label: "Logo on a white card" },
+          { type: "image", key: "logoOnLight", label: "Logo on a white card", contain: true },
           { type: "image", key: "logoOnDark", label: "Logo on a dark card", dark: true },
           { type: "text", key: "headline", label: "Headline" },
           { type: "text", key: "meta", label: "Place and year", hint: "For example: Faridabad, Haryana · Est. 1981" },
@@ -169,8 +170,8 @@ export const sections = [
         fields: [
           { type: "text", key: "year", label: "Year" },
           { type: "text", key: "title", label: "Title" },
-          { type: "strings", key: "points", label: "Points", add: "Add point" },
-          { type: "strings", key: "tags", label: "Tags", hint: "Short labels shown as boxes under the points.", add: "Add tag" },
+          { type: "strings", key: "points", label: "Points", hint: "One per line." },
+          { type: "strings", key: "tags", label: "Tags", hint: "One per line. Short labels shown as boxes under the points." },
           { type: "select", key: "art", label: "Picture beside it", hint: "The animated blue picture on computers.", options: GLYPHS },
         ],
       },
@@ -202,5 +203,38 @@ export const sections = [
         ],
       },
     ],
+  },
+];
+
+const field = (id) => sections.find((x) => x.id === id);
+
+/**
+ * The tabs down the side of the panel. A tab shows one or more content
+ * sections; with more than one, each is a labelled group (as MCIL's Home tab
+ * groups its Hero, About band and Customers), and Save writes each that
+ * changed.
+ */
+export const tabs = [
+  {
+    id: "home",
+    label: "Home",
+    preview: "/",
+    blurb: "The opening hero, the About band beneath it and the customer logos further down.",
+    parts: [
+      { section: "hero", label: "Hero", fields: field("hero").fields },
+      { section: "about", label: "About band", fields: field("about").fields },
+      { section: "clients", label: "Customers", fields: field("clients").fields },
+    ],
+  },
+  ...["companies", "story", "leadership"].map((id) => {
+    const s = field(id);
+    return { id, label: s.label, preview: s.preview, blurb: s.blurb, parts: [{ section: id, fields: s.fields }] };
+  }),
+  {
+    id: "site",
+    label: "Company details",
+    preview: "/#contact",
+    blurb: field("site").blurb,
+    parts: [{ section: "site", fields: field("site").fields }],
   },
 ];

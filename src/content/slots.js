@@ -29,15 +29,17 @@ export const slots = {
   "hero.lede": (c) => esc(c.hero.lede),
   "hero.closing": (c) =>
     `<span class="sr-only">${esc(c.hero.closing.join(" "))}</span>` +
-    c.hero.closing.map((l) => `<span class="hero__final-line">${esc(l)}</span>`).join(""),
-  "clients.title": (c) => `<strong>${esc(c.clients.titleBold)}</strong> ${esc(c.clients.title)}`,
+    c.hero.closing.map((l, i) => `<span class="hero__final-line" data-edit="hero.closing.${i}">${esc(l)}</span>`).join(""),
+  "clients.title": (c) =>
+    `<strong data-edit="clients.titleBold">${esc(c.clients.titleBold)}</strong> <span data-edit="clients.title">${esc(c.clients.title)}</span>`,
   "story.title": (c) => esc(c.story.title),
-  "leadership.title": (c) => `<span>${esc(c.leadership.titleLead)}</span> ${esc(c.leadership.title)}`,
+  "leadership.title": (c) =>
+    `<span data-edit="leadership.titleLead">${esc(c.leadership.titleLead)}</span> <span data-edit="leadership.title">${esc(c.leadership.title)}</span>`,
   "site.cta": (c) => esc(c.site.ctaLabel),
   "site.reach": (c) =>
     [
-      c.site.email ? `<a href="mailto:${esc(c.site.email)}">${esc(c.site.email)}</a>` : "",
-      c.site.phone ? `<a href="${esc(telHref(c.site.phone))}">${esc(c.site.phone)}</a>` : "",
+      c.site.email ? `<a href="mailto:${esc(c.site.email)}" data-edit="site.email">${esc(c.site.email)}</a>` : "",
+      c.site.phone ? `<a href="${esc(telHref(c.site.phone))}" data-edit="site.phone">${esc(c.site.phone)}</a>` : "",
     ].join(""),
   "site.copyright": (c) => esc(c.site.copyright),
 };

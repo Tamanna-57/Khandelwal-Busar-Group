@@ -1,0 +1,82 @@
+/* In-page editor: the same bar, chips, popover and outlines as the MCIL site,
+   at MCIL's sizes (its page is set at a 14px base; this one is 16px) */
+.eb-bar {
+  position: fixed; bottom: 14px; left: 50%; z-index: 90; transform: translateX(-50%);
+  display: flex; max-width: calc(100vw - 16px); flex-wrap: wrap; align-items: center; justify-content: center; gap: 5.25px;
+  border-radius: 999px; padding: 5.25px 7px;
+  background: rgb(26 25 47 / 0.95); color: #fff;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(255 255 255 / 0.1);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-family: "Montserrat", Arial, Helvetica, sans-serif; line-height: 1.5; letter-spacing: normal; text-transform: none;
+}
+.eb-name { padding: 0 7px; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.6); }
+.eb-btn {
+  border: 0; border-radius: 999px; padding: 5.25px 12.25px; background: none; color: inherit;
+  font: 600 10.5px/14px "Montserrat", Arial, Helvetica, sans-serif; letter-spacing: normal; text-transform: none;
+  cursor: pointer; text-decoration: none; transition: background-color 0.15s, color 0.15s;
+}
+.eb-btn:disabled { cursor: default; opacity: 0.4; }
+.eb-switch { display: flex; align-items: center; gap: 7px; background: rgb(255 255 255 / 0.1); }
+.eb-switch:hover { background: rgb(255 255 255 / 0.2); }
+.eb-switch.is-on { background: #d99a5b; color: #fff; }
+.eb-dot { display: inline-block; height: 7px; width: 7px; border-radius: 999px; background: rgb(255 255 255 / 0.4); }
+.eb-switch.is-on .eb-dot { background: #fff; }
+.eb-count { padding: 0 3.5px; font-size: 10.5px; color: rgb(255 255 255 / 0.6); font-variant-numeric: tabular-nums; }
+.eb-soft { background: rgb(255 255 255 / 0.1); }
+.eb-soft:not(:disabled):hover { background: rgb(255 255 255 / 0.2); }
+.eb-white { background: #fff; color: #1a192f; }
+.eb-white:not(:disabled):hover { background: rgb(255 255 255 / 0.9); }
+.eb-link { color: rgb(255 255 255 / 0.75); }
+.eb-link:hover { background: rgb(255 255 255 / 0.1); color: #fff; }
+
+.eb-toast {
+  position: fixed; bottom: 70px; left: 50%; z-index: 90; transform: translateX(-50%);
+  border-radius: 999px; padding: 7px 14px; background: #fff; color: #1a192f;
+  font: 500 12.25px/17.5px "Montserrat", Arial, Helvetica, sans-serif;
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), 0 0 0 1px rgb(26 25 47 / 0.1);
+}
+.eb-toast.is-error { background: #dc2626; color: #fff; }
+
+.eb-chip {
+  position: fixed; z-index: 70; display: flex; align-items: center; gap: 5.25px; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 5.25px 10.5px; background: rgb(255 255 255 / 0.95); color: #1a192f;
+  font: 600 10.5px/14px "Montserrat", Arial, Helvetica, sans-serif;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 0 0 1px rgb(26 25 47 / 0.15);
+}
+.eb-chip:hover { background: #fff; }
+.eb-chip__icon {
+  width: 14px; height: 14px; border: 2px solid currentColor; border-radius: 3px;
+  background: radial-gradient(circle at 35% 40%, currentColor 1.5px, transparent 2px), linear-gradient(135deg, transparent 55%, currentColor 55%, currentColor 65%, transparent 65%);
+}
+
+.eb-pop {
+  position: fixed; z-index: 80; width: min(420px, calc(100vw - 24px));
+  border-radius: 14px; padding: 10.5px; background: #fff; color: #1a192f;
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25), 0 0 0 1px rgb(26 25 47 / 0.15);
+  font-family: "Montserrat", Arial, Helvetica, sans-serif; text-transform: none; letter-spacing: normal;
+}
+.eb-area { display: block; width: 100%; resize: vertical; border-radius: 7px; border: 1px solid rgb(26 25 47 / 0.2); padding: 7px; font: 400 12.25px/17.5px "Montserrat", Arial, sans-serif; color: #1a192f; outline: none; }
+.eb-area:focus { border-color: #7497c6; }
+.eb-pop__help { margin-top: 3.5px; font-size: 11px; color: rgb(69 68 85 / 0.7); }
+.eb-pop__btns { margin-top: 7px; display: flex; justify-content: flex-end; gap: 7px; }
+.eb-cancel { color: #454455; }
+.eb-cancel:hover { background: rgb(26 25 47 / 0.05); }
+.eb-done { background: #1a192f; color: #fff; }
+.eb-done:hover { background: #454455; }
+
+/* Marked content is outlined while Edit mode is on, so it is plain what can
+   be changed; the outline firms up under the pointer and while typing. */
+html[data-editing] [data-edit] {
+  outline: 1px dashed color-mix(in srgb, #d99a5b 70%, transparent);
+  outline-offset: 3px;
+  border-radius: 2px;
+  cursor: text;
+}
+html[data-editing] [data-edit]:hover,
+html[data-editing] [data-edit]:focus {
+  outline: 2px solid #d99a5b;
+  background-color: color-mix(in srgb, #d99a5b 8%, transparent);
+}
+html[data-editing] [data-edit][data-edit-raw],
+html[data-editing] button [data-edit] { cursor: pointer; }
+html[data-editing] body { padding-bottom: 70px; }
